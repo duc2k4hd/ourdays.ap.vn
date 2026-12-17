@@ -17,6 +17,12 @@ final class Router
     /** @var array<string, list<array{pattern: string, regex: string, params: list<string>, handler: mixed, middleware: list<string>}>> */
     private array $dynamicRoutes = [];
 
+    /** @var array<string, string> Map named route => path pattern */
+    private array $namedRoutes = [];
+
+    /** @var list<array{method: string, path: string, name: ?string, middleware: list<string>}> */
+    private array $inventory = [];
+
     /** @var list<string> */
     private array $groupMiddleware = [];
 
@@ -42,43 +48,53 @@ final class Router
     /**
      * @param list<string> $middleware
      */
-    public function get(string $path, mixed $handler, array $middleware = []): void
+    public function get(string $path, mixed $handler, array $middleware = [], ?string $name = null): void
     {
-        $this->add('GET', $path, $handler, $middleware);
+        $this->add('GET', $path, $handler, $middleware, $name);
     }
 
     /**
      * @param list<string> $middleware
      */
-    public function post(string $path, mixed $handler, array $middleware = []): void
+    public function post(string $path, mixed $handler, array $middleware = [], ?string $name = null): void
     {
-        $this->add('POST', $path, $handler, $middleware);
+        $this->add('POST', $path, $handler, $middleware, $name);
     }
 
     /**
      * @param list<string> $middleware
      */
-    public function patch(string $path, mixed $handler, array $middleware = []): void
+    public function patch(string $path, mixed $handler, array $middleware = [], ?string $name = null): void
     {
-        $this->add('PATCH', $path, $handler, $middleware);
+        $this->add('PATCH', $path, $handler, $middleware, $name);
     }
 
     /**
      * @param list<string> $middleware
      */
-    public function delete(string $path, mixed $handler, array $middleware = []): void
+    public function delete(string $path, mixed $handler, array $middleware = [], ?string $name = null): void
     {
-        $this->add('DELETE', $path, $handler, $middleware);
+        $this->add('DELETE', $path, $handler, $middleware, $name);
     }
 
     /**
      * @param list<string> $middleware
      */
-    public function add(string $method, string $path, mixed $handler, array $middleware = []): void
+    public function add(string $method, string $path, mixed $handler, array $middleware = [], ?string $name = null): void
     {
         $method = strtoupper($method);
         $fullPath = $this->normalizePath($this->groupPrefix . '/' . ltrim($path, '/'));
         $allMiddleware = array_values(array_merge($this->groupMiddleware, $middleware));
+
+        if ($name !== null && $name !== '') {
+            $this->namedRoutes[$name] = $fullPath;
+        }
+        $this->inventory[] = [
+            'method' => $method,
+            'path' => $fullPath,
+            'name' => $name,
+            'middleware' => $allMiddleware,
+        ];
 
         if (!str_contains($fullPath, '{')) {
             $this->staticRoutes[$method][$fullPath] = [
@@ -136,6 +152,33 @@ final class Router
         }
 
         return null;
+    }
+
+    /**
+     * Tạo URL từ named route (không hardcode URL ở View/JS).
+     *
+     * @param array<string, scalar> $params
+     */
+    public function url(string $name, array $params = []): string
+    {
+        if (!isset($this->namedRoutes[$name])) {
+            throw new \RuntimeException("Named route không tồn tại: {$name}");
+        }
+        $path = $this->namedRoutes[$name];
+        foreach ($params as $key => $val) {
+            $path = str_replace('{' . $key . '}', rawurlencode((string) $val), $path);
+        }
+        return $path;
+    }
+
+    /**
+     * Trả về danh sách toàn bộ route đã đăng ký để kiểm toán (Route Inventory).
+     *
+     * @return list<array{method: string, path: string, name: ?string, middleware: list<string>}>
+     */
+    public function inventory(): array
+    {
+        return $this->inventory;
     }
 
     private function normalizePath(string $path): string

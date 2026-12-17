@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use App\Contracts\EmailProviderInterface;
 use App\Core\Application;
 use App\Core\ArrayCache;
 use App\Core\Database;
@@ -31,10 +32,10 @@ abstract class TestCase extends BaseTestCase
         $migrator->up();
     }
 
-    protected function createApp(?GoogleOidcClientInterface $oidc = null): Application
+    protected function createApp(?GoogleOidcClientInterface $oidc = null, ?EmailProviderInterface $emailProvider = null): Application
     {
         $factory = require $this->rootDir . '/bootstrap/app.php';
-        return $factory($this->rootDir, $this->db, $this->cache, $oidc);
+        return $factory($this->rootDir, $this->db, $this->cache, $oidc, $emailProvider);
     }
 
     /**

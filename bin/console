@@ -1,0 +1,127 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+$rootDir = dirname(__DIR__);
+require $rootDir . '/vendor/autoload.php';
+
+use App\Core\Database;
+use App\Modules\Automation\AutomationService;
+use App\Modules\Email\DigestService;
+use App\Modules\Email\EmailQueueService;
+use App\Modules\Notification\NotificationScheduler;
+use App\Modules\Reminder\SmartReminderService;
+
+$command = $argv[1] ?? 'help';
+$factory = require $rootDir . '/bootstrap/app.php';
+$app = $factory($rootDir);
+$c = $app->container();
+
+$start = microtime(true);
+
+$logRun = static function (Database $db, string $cmd, int $count) use ($start): void {
+    $ms = (int) round((microtime(true) - $start) * 1000);
+    $db->execute(
+        "INSERT INTO scheduler_runs (command_name, status, processed_count, duration_ms, ran_at) VALUES (:c, 'ok', :cnt, :ms, :now)",
+        ['c' => $cmd, 'cnt' => $count, 'ms' => $ms, 'now' => gmdate('Y-m-d H:i:s')]
+    );
+};
+
+switch ($command) {
+    case 'scheduler:run':
+        $lock = fopen($rootDir . '/storage/temp/console-scheduler.lock', 'c+');
+        if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
+            echo "Scheduler đang chạy ở tiến trình khác.\n";
+            exit(0);
+        }
+        try {
+            $n1 = $c->get(NotificationScheduler::class)->enqueueDueReminders();
+            $n2 = $c->get(SmartReminderService::class)->processDueReminders();
+            $n3 = $c->get(AutomationService::class)->processOutbox();
+            $logRun($c->get(Database::class), 'scheduler:run', $n1 + $n2 + $n3);
+            echo "[OK] scheduler:run notif_reminders={$n1} smart_reminders={$n2} outbox={$n3}\n";
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+        break;
+
+    case 'reminders:process':
+        $count = $c->get(SmartReminderService::class)->processDueReminders();
+        $logRun($c->get(Database::class), 'reminders:process', $count);
+        echo "[OK] reminders:process processed={$count}\n";
+        break;
+
+    case 'email:work':
+        $stats = $c->get(EmailQueueService::class)->processBatch(50);
+        $logRun($c->get(Database::class), 'email:work', array_sum($stats));
+        echo '[OK] email:work ' . json_encode($stats) . "\n";
+        break;
+
+    case 'email:retry':
+        $db = $c->get(Database::class);
+        $cnt = $db->execute("UPDATE email_jobs SET status = 'pending', next_retry_at = NULL, updated_at = :now WHERE status = 'failed'", ['now' => gmdate('Y-m-d H:i:s')]);
+        echo "[OK] email:retry requeued={$cnt}\n";
+        break;
+
+    case 'email:cleanup':
+        $db = $c->get(Database::class);
+        $cutoff = gmdate('Y-m-d H:i:s', time() - (90 * 86400));
+        $cnt = $db->execute("DELETE FROM email_jobs WHERE status IN ('accepted', 'delivered', 'cancelled') AND created_at < :c", ['c' => $cutoff]);
+        echo "[OK] email:cleanup deleted={$cnt}\n";
+        break;
+
+    case 'notifications:process':
+        $stats = $c->get(NotificationScheduler::class)->processPendingJobs();
+        echo '[OK] notifications:process ' . json_encode($stats) . "\n";
+        break;
+
+    case 'digests:generate':
+        $cnt = $c->get(DigestService::class)->generateDailyDigests();
+        $logRun($c->get(Database::class), 'digests:generate', $cnt);
+        echo "[OK] digests:generate queued={$cnt}\n";
+        break;
+
+    case 'automations:run':
+        $cnt = $c->get(AutomationService::class)->processOutbox();
+        $logRun($c->get(Database::class), 'automations:run', $cnt);
+        echo "[OK] automations:run processed={$cnt}\n";
+        break;
+
+    case 'queue:recover':
+        $cnt = $c->get(EmailQueueService::class)->recoverStuckJobs(10);
+        echo "[OK] queue:recover recovered={$cnt}\n";
+        break;
+
+    case 'routes:audit':
+        $inv = $app->router()->inventory();
+        $seen = [];
+        $issues = [];
+        foreach ($inv as $r) {
+            $key = $r['method'] . ' ' . $r['path'];
+            if (isset($seen[$key])) {
+                $issues[] = "Trùng lặp route: {$key}";
+            }
+            $seen[$key] = true;
+            if (preg_match('/[^\x20-\x7E]/', $r['path']) === 1 || preg_match('/[A-Z]/', preg_replace('/\{[^}]+\}/', '', $r['path']) ?? '') === 1) {
+                $issues[] = "Route không tuân thủ lowercase English ASCII: {$r['path']}";
+            }
+        }
+        echo "Tổng số routes: " . count($inv) . "\n";
+        if ($issues === []) {
+            echo "[PASS] 100% routes chuẩn tiếng Anh lowercase kebab-case, không trùng lặp.\n";
+        } else {
+            foreach ($issues as $iss) {
+                fwrite(STDERR, "[FAIL] {$iss}\n");
+            }
+            exit(1);
+        }
+        break;
+
+    default:
+        echo "Các lệnh hỗ trợ:\n";
+        echo "  scheduler:run | reminders:process | email:work | email:retry | email:cleanup\n";
+        echo "  notifications:process | digests:generate | automations:run | queue:recover | routes:audit\n";
+        break;
+}

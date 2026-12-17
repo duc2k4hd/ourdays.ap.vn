@@ -58,6 +58,24 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
                     </a>
                 </li>
                 <li>
+                    <a class="nav-link<?= $activeNav === 'today' ? ' is-active' : '' ?>" href="/today">
+                        <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+                        <span class="sidebar-label">Hôm nay</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link<?= $activeNav === 'reminders' ? ' is-active' : '' ?>" href="/reminders">
+                        <svg class="nav-icon" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                        <span class="sidebar-label">Lời nhắc</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link<?= $activeNav === 'automations' ? ' is-active' : '' ?>" href="/automations">
+                        <svg class="nav-icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                        <span class="sidebar-label">Tự động hóa</span>
+                    </a>
+                </li>
+                <li>
                     <a class="nav-link<?= $activeNav === 'places' ? ' is-active' : '' ?>" href="/places">
                         <svg class="nav-icon" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                         <span class="sidebar-label">Địa điểm</span>

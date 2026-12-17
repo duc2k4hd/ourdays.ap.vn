@@ -28,6 +28,8 @@ $activeAdminNav = (string) ($activeAdminNav ?? 'dashboard');
                 <li><a class="nav-link<?= $activeAdminNav === 'audit' ? ' is-active' : '' ?>" href="/admin/audit-logs">Audit Logs</a></li>
                 <li><a class="nav-link<?= $activeAdminNav === 'security' ? ' is-active' : '' ?>" href="/admin/security">Bảo mật</a></li>
                 <li><a class="nav-link<?= $activeAdminNav === 'jobs' ? ' is-active' : '' ?>" href="/admin/jobs">Jobs</a></li>
+                <li><a class="nav-link<?= $activeAdminNav === 'email' ? ' is-active' : '' ?>" href="/admin/settings/email">Email & SMTP</a></li>
+                <li><a class="nav-link<?= $activeAdminNav === 'health' ? ' is-active' : '' ?>" href="/admin/system/health">System Health</a></li>
                 <li><a class="nav-link<?= $activeAdminNav === 'settings' ? ' is-active' : '' ?>" href="/admin/settings">Cấu hình</a></li>
             </ul>
         </nav>

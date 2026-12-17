@@ -11,6 +11,7 @@ use App\Modules\Life\LifeController;
 use App\Modules\Media\MediaController;
 use App\Modules\Place\PlaceController;
 use App\Modules\Plan\PlanningController;
+use App\Modules\Reminder\ReminderAndAutomationController;
 use App\Modules\User\ProfileController;
 use App\Modules\Workspace\WorkspaceController;
 
@@ -29,7 +30,18 @@ return static function (Router $router): void {
 
     // Authenticated routes (kèm Workspace Context)
     $router->group('', ['auth', 'workspace'], static function (Router $r): void {
-        $r->get('/dashboard', [HomeController::class, 'dashboard']);
+        $r->get('/dashboard', [HomeController::class, 'dashboard'], [], 'dashboard');
+        $r->get('/today', [ReminderAndAutomationController::class, 'today'], [], 'today.index');
+        $r->get('/upcoming', [ReminderAndAutomationController::class, 'upcoming'], [], 'upcoming.index');
+
+        // Smart Reminders & Automations
+        $r->get('/reminders', [ReminderAndAutomationController::class, 'reminders'], [], 'reminders.index');
+        $r->post('/reminders', [ReminderAndAutomationController::class, 'storeReminder'], [], 'reminders.store');
+        $r->post('/reminders/{id}/snooze', [ReminderAndAutomationController::class, 'snoozeReminder'], [], 'reminders.snooze');
+        $r->post('/reminders/{id}/done', [ReminderAndAutomationController::class, 'doneReminder'], [], 'reminders.done');
+
+        $r->get('/automations', [ReminderAndAutomationController::class, 'automations'], [], 'automations.index');
+        $r->post('/automations', [ReminderAndAutomationController::class, 'storeAutomation'], [], 'automations.store');
 
         // Private Media Delivery (xác thực + kiểm tra quyền tài nguyên cha)
         $r->get('/media/{id}', [MediaController::class, 'serve']);
@@ -108,6 +120,8 @@ return static function (Router $router): void {
 
         $r->get('/settings/appearance', [ProfileController::class, 'showAppearance']);
         $r->post('/settings/appearance', [ProfileController::class, 'updateAppearance']);
+        $r->get('/settings/notifications', [ReminderAndAutomationController::class, 'notificationPreferences'], [], 'settings.notifications');
+        $r->post('/settings/notifications', [ReminderAndAutomationController::class, 'updateNotificationPreferences'], [], 'settings.notifications.update');
         $r->get('/settings/data', [SystemFeaturesController::class, 'dataSettings']);
         $r->get('/settings/data/export', [SystemFeaturesController::class, 'exportData']);
 
