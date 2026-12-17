@@ -9,6 +9,7 @@ use App\Core\Database;
 use App\Core\Request;
 use App\Core\Session;
 use App\Modules\User\UserRepository;
+use App\Modules\Workspace\WorkspaceService;
 use App\Support\Ulid;
 use RuntimeException;
 
@@ -18,7 +19,8 @@ final class AuthService
         private readonly Database $db,
         private readonly UserRepository $users,
         private readonly Session $session,
-        private readonly Config $config
+        private readonly Config $config,
+        private readonly WorkspaceService $workspaces
     ) {
     }
 
@@ -141,6 +143,9 @@ final class AuthService
                         'now' => $now,
                     ]
                 );
+
+                // Tự động tạo Không gian cá nhân trong cùng Transaction đăng ký lần đầu
+                $this->workspaces->ensurePersonalWorkspace($newId);
 
                 return $newId;
             });

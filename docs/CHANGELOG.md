@@ -4,6 +4,16 @@
 
 ---
 
+## [0.3.0] - 2026-12-17 — Hoàn tất Phase 2 (Workspace & Authorization)
+
+### Đã thêm
+- Migration `002_create_workspace_and_permission_tables.php` với khóa ngoại tổng hợp `(id, workspace_id)` trên bảng `resources`, seed 14 quyền chuẩn và 5 vai trò mặc định (`owner`, `manager`, `editor`, `contributor`, `viewer`).
+- `AuditLogger` và `AuthorizationService` tập trung (Deny by Default, phân quyền 2 tầng Workspace RBAC + Resource-level, chống nâng quyền, vô hiệu hóa `permission_version` tức thời).
+- Tự động tạo Personal Workspace trong Transaction khi đăng nhập lần đầu.
+- `WorkspaceService`, `InvitationService` (token hash 1 lần, hạn 7 ngày, xác minh email OIDC), `ResourceSharingService`, `WorkspaceContextMiddleware`.
+- Giao diện & API quản lý Không gian, Thành viên, Cài đặt không gian, Lời mời, Được chia sẻ với tôi và Workspace Switcher (không dùng inline JS, tuân thủ CSP).
+- Bộ kiểm thử bảo mật phân quyền (`tests/Security/Phase2AuthorizationTest.php`) và kiểm thử chức năng (`tests/Feature/WorkspaceAndSharingTest.php`).
+
 ## [0.2.0] - 2026-12-17 — Hoàn tất Phase 1 (Foundation)
 
 ### Đã thêm

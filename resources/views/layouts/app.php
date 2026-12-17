@@ -34,10 +34,18 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
             </button>
         </div>
 
-        <a href="/dashboard" class="workspace-switcher" title="Không gian cá nhân">
-            <span class="workspace-switcher-text">Cá nhân</span>
-            <svg class="nav-icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
-        </a>
+        <form method="POST" action="/workspaces/switch" style="margin-bottom:var(--space-4);">
+            <input type="hidden" name="_csrf" value="<?= $view->ea($csrfToken ?? '') ?>">
+            <select id="workspaceSwitcherSelect" name="workspace_key" class="workspace-switcher" aria-label="Chuyển không gian làm việc">
+                <?php foreach (($workspaces ?? []) as $wsItem): ?>
+                    <?php $isSelected = empty($isAllWorkspaces) && isset($activeWorkspace['public_id']) && $activeWorkspace['public_id'] === $wsItem['public_id']; ?>
+                    <option value="<?= $view->ea($wsItem['public_id']) ?>"<?= $isSelected ? ' selected' : '' ?>>
+                        <?= $view->e($wsItem['name']) ?>
+                    </option>
+                <?php endforeach; ?>
+                <option value="all"<?= !empty($isAllWorkspaces) ? ' selected' : '' ?>>Tất cả không gian</option>
+            </select>
+        </form>
 
         <nav>
             <ul class="nav-list">
@@ -45,6 +53,24 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
                     <a class="nav-link<?= $activeNav === 'dashboard' ? ' is-active' : '' ?>" href="/dashboard">
                         <svg class="nav-icon" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5.5v-6.5h-5V22H4a1 1 0 0 1-1-1z"/></svg>
                         <span class="sidebar-label">Tổng quan</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link<?= $activeNav === 'workspaces' ? ' is-active' : '' ?>" href="/workspaces">
+                        <svg class="nav-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                        <span class="sidebar-label">Không gian</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link<?= $activeNav === 'shared' ? ' is-active' : '' ?>" href="/shared-with-me">
+                        <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51 15.42 17.49M15.41 6.51 8.59 10.49"/></svg>
+                        <span class="sidebar-label">Được chia sẻ</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link<?= $activeNav === 'invitations' ? ' is-active' : '' ?>" href="/invitations">
+                        <svg class="nav-icon" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+                        <span class="sidebar-label">Lời mời<?= !empty($pendingInvitationsCount) ? ' (' . (int) $pendingInvitationsCount . ')' : '' ?></span>
                     </a>
                 </li>
                 <li>

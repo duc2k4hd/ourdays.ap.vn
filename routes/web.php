@@ -6,6 +6,7 @@ use App\Core\Router;
 use App\Http\Controllers\HomeController;
 use App\Modules\Auth\AuthController;
 use App\Modules\User\ProfileController;
+use App\Modules\Workspace\WorkspaceController;
 
 return static function (Router $router): void {
     // Public routes
@@ -20,10 +21,25 @@ return static function (Router $router): void {
     $router->get('/auth/google/callback', [AuthController::class, 'handleGoogleCallback'], ['rate:auth']);
     $router->post('/logout', [AuthController::class, 'logout']);
 
-    // Authenticated routes
-    $router->group('', ['auth'], static function (Router $r): void {
+    // Authenticated routes (kèm Workspace Context)
+    $router->group('', ['auth', 'workspace'], static function (Router $r): void {
         $r->get('/dashboard', [HomeController::class, 'dashboard']);
 
+        // Workspaces & Sharing
+        $r->get('/workspaces', [WorkspaceController::class, 'index']);
+        $r->post('/workspaces', [WorkspaceController::class, 'store']);
+        $r->post('/workspaces/switch', [WorkspaceController::class, 'switchWorkspace']);
+        $r->get('/workspaces/{id}/members', [WorkspaceController::class, 'members']);
+        $r->post('/workspaces/{id}/invitations', [WorkspaceController::class, 'invite']);
+        $r->get('/workspaces/{id}/settings', [WorkspaceController::class, 'settings']);
+        $r->post('/workspaces/{id}/settings', [WorkspaceController::class, 'updateSettings']);
+
+        $r->get('/invitations', [WorkspaceController::class, 'invitations']);
+        $r->post('/invitations/{id}/accept', [WorkspaceController::class, 'acceptInvitation']);
+        $r->post('/invitations/{id}/decline', [WorkspaceController::class, 'declineInvitation']);
+        $r->get('/shared-with-me', [WorkspaceController::class, 'sharedWithMe']);
+
+        // User Settings
         $r->get('/settings/profile', [ProfileController::class, 'showProfile']);
         $r->post('/settings/profile', [ProfileController::class, 'updateProfile']);
 

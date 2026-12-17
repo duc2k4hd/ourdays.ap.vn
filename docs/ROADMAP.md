@@ -18,13 +18,14 @@ Mỗi giai đoạn (Phase) phải đạt trạng thái **chạy được thực 
 - [x] Design System CSS Tokens (Light/Dark) + App Shell Desktop & Mobile theo wireframe.
 - [x] Bộ Unit, Feature & Security Tests (12/12 tests, 86 assertions pass).
 
-## Phase 2 — Workspace & Authorization (Cốt lõi Phân quyền) — `[CHƯA BẮT ĐẦU]`
-- Migration: `workspaces`, `permissions`, `workspace_roles`, `workspace_role_permissions`, `workspace_members`, `workspace_invitations`, `resources`, `resource_permissions`, `audit_logs`, `security_logs`.
-- Tự động tạo Personal Workspace trong Transaction khi đăng ký lần đầu.
-- CRUD Shared Workspace, Workspace Switcher và chế độ xem tổng hợp.
-- `AuthorizationService` tập trung (RBAC + Resource-level + Anti-Privilege Escalation + `permission_version` invalidation).
-- Quy trình mời thành viên / chia sẻ tài nguyên lẻ (token hash 1 lần, hạn dùng, xác minh email OIDC).
-- Bộ **Authorization & IDOR Security Tests** đầy đủ (bắt buộc pass 100% trước khi sang Phase 3).
+## Phase 2 — Workspace & Authorization (Cốt lõi Phân quyền) — `[ĐÃ HOÀN THÀNH]`
+- [x] Migration `002_create_workspace_and_permission_tables.php` (`permissions`, `workspaces`, `workspace_roles`, `workspace_role_permissions`, `workspace_members`, `resources`, `resource_permissions`, `workspace_invitations`, `audit_logs`, `security_logs`) kèm seed 14 quyền chuẩn & 5 vai trò hệ thống.
+- [x] Tự động tạo Personal Workspace trong Transaction khi đăng ký lần đầu (`AuthService` + `WorkspaceService`).
+- [x] CRUD Shared Workspace, Workspace Switcher (chuyển nhanh + chế độ Tổng hợp `all`), quản lý thành viên & cài đặt.
+- [x] `AuthorizationService` tập trung (Deny by Default, RBAC + Resource-level + Anti-Privilege Escalation + `permission_version` invalidation).
+- [x] `InvitationService` (token 32 bytes lưu SHA-256, dùng 1 lần, hạn dùng, xác minh email OIDC) & `ResourceSharingService`.
+- [x] `AuditLogger` ghi nhật ký kiểm toán & sự kiện bảo mật (lọc sạch secret/token).
+- [x] Bộ Authorization & Security Tests Phase 2 (19/19 tests, 197 assertions pass).
 
 ## Phase 3 — Module Địa điểm (Places — Trọng tâm) — `[CHƯA BẮT ĐẦU]`
 - Migration & Seeder: `place_categories` (cây đa cấp), `regions` (đơn vị hành chính có phiên bản + khu vực quen dùng/cá nhân), `places`, `place_favorites`, `place_visits`, `place_visit_members`, `saved_filters`, `media_files`, `media_attachments`.

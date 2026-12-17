@@ -20,13 +20,22 @@ use App\Http\Middleware\RateLimitMiddleware;
 use App\Http\Middleware\RequestIdMiddleware;
 use App\Http\Middleware\SecurityHeadersMiddleware;
 use App\Http\Middleware\SessionMiddleware;
+use App\Http\Middleware\WorkspaceContextMiddleware;
 use App\Modules\Auth\AuthController;
 use App\Modules\Auth\AuthService;
 use App\Modules\Auth\GoogleOidcClient;
 use App\Modules\Auth\GoogleOidcClientInterface;
+use App\Modules\Permission\AuditLogger;
+use App\Modules\Permission\AuthorizationService;
 use App\Modules\User\ApiMeController;
 use App\Modules\User\ProfileController;
 use App\Modules\User\UserRepository;
+use App\Modules\Workspace\ApiWorkspaceController;
+use App\Modules\Workspace\InvitationService;
+use App\Modules\Workspace\ResourceSharingService;
+use App\Modules\Workspace\WorkspaceController;
+use App\Modules\Workspace\WorkspaceRepository;
+use App\Modules\Workspace\WorkspaceService;
 use Dotenv\Dotenv;
 use Monolog\Handler\StreamHandler;
 use Monolog\Level;
@@ -76,6 +85,12 @@ return static function (string $rootDir, ?Database $overrideDb = null, ?CacheInt
 
     // Repositories & Services
     $container->singleton(UserRepository::class, static fn (Container $c): UserRepository => new UserRepository($c->get(Database::class)));
+    $container->singleton(AuditLogger::class, static fn (Container $c): AuditLogger => new AuditLogger($c->get(Database::class), $c->get(Config::class)));
+    $container->singleton(AuthorizationService::class, static fn (Container $c): AuthorizationService => new AuthorizationService($c->get(Database::class)));
+    $container->singleton(WorkspaceRepository::class, static fn (Container $c): WorkspaceRepository => new WorkspaceRepository($c->get(Database::class)));
+    $container->singleton(WorkspaceService::class, static fn (Container $c): WorkspaceService => new WorkspaceService($c->get(Database::class), $c->get(WorkspaceRepository::class), $c->get(AuthorizationService::class), $c->get(AuditLogger::class)));
+    $container->singleton(InvitationService::class, static fn (Container $c): InvitationService => new InvitationService($c->get(Database::class), $c->get(WorkspaceRepository::class), $c->get(AuthorizationService::class), $c->get(AuditLogger::class)));
+    $container->singleton(ResourceSharingService::class, static fn (Container $c): ResourceSharingService => new ResourceSharingService($c->get(Database::class), $c->get(AuthorizationService::class), $c->get(AuditLogger::class)));
 
     if ($overrideOidc !== null) {
         $container->instance(GoogleOidcClientInterface::class, $overrideOidc);
@@ -83,7 +98,7 @@ return static function (string $rootDir, ?Database $overrideDb = null, ?CacheInt
         $container->singleton(GoogleOidcClientInterface::class, static fn (Container $c): GoogleOidcClientInterface => new GoogleOidcClient($c->get(Config::class), $c->get(CacheInterface::class)));
     }
 
-    $container->singleton(AuthService::class, static fn (Container $c): AuthService => new AuthService($c->get(Database::class), $c->get(UserRepository::class), $c->get(Session::class), $c->get(Config::class)));
+    $container->singleton(AuthService::class, static fn (Container $c): AuthService => new AuthService($c->get(Database::class), $c->get(UserRepository::class), $c->get(Session::class), $c->get(Config::class), $c->get(WorkspaceService::class)));
 
     // Middleware
     $container->singleton(RequestIdMiddleware::class, static fn (): RequestIdMiddleware => new RequestIdMiddleware());
@@ -92,12 +107,15 @@ return static function (string $rootDir, ?Database $overrideDb = null, ?CacheInt
     $container->singleton(CsrfMiddleware::class, static fn (Container $c): CsrfMiddleware => new CsrfMiddleware($c->get(Session::class)));
     $container->singleton(RateLimitMiddleware::class, static fn (Container $c): RateLimitMiddleware => new RateLimitMiddleware($c->get(CacheInterface::class), $c->get(Config::class), $c->get(Session::class)));
     $container->singleton(AuthMiddleware::class, static fn (Container $c): AuthMiddleware => new AuthMiddleware($c->get(Session::class), $c->get(UserRepository::class), $c->get(View::class)));
+    $container->singleton(WorkspaceContextMiddleware::class, static fn (Container $c): WorkspaceContextMiddleware => new WorkspaceContextMiddleware($c->get(Session::class), $c->get(WorkspaceRepository::class), $c->get(WorkspaceService::class), $c->get(View::class)));
 
     // Controllers
     $container->bind(HomeController::class, static fn (Container $c): HomeController => new HomeController($c->get(Session::class), $c->get(View::class), $c->get(Config::class), $c->get(UserRepository::class)));
     $container->bind(AuthController::class, static fn (Container $c): AuthController => new AuthController($c->get(GoogleOidcClientInterface::class), $c->get(AuthService::class), $c->get(Session::class), $c->get(View::class), $c->get(Config::class)));
     $container->bind(ProfileController::class, static fn (Container $c): ProfileController => new ProfileController($c->get(UserRepository::class), $c->get(Session::class), $c->get(View::class), $c->get(Config::class)));
     $container->bind(ApiMeController::class, static fn (Container $c): ApiMeController => new ApiMeController($c->get(UserRepository::class), $c->get(Session::class)));
+    $container->bind(WorkspaceController::class, static fn (Container $c): WorkspaceController => new WorkspaceController($c->get(WorkspaceRepository::class), $c->get(WorkspaceService::class), $c->get(InvitationService::class), $c->get(AuthorizationService::class), $c->get(Session::class), $c->get(View::class), $c->get(Config::class)));
+    $container->bind(ApiWorkspaceController::class, static fn (Container $c): ApiWorkspaceController => new ApiWorkspaceController($c->get(WorkspaceRepository::class), $c->get(WorkspaceService::class), $c->get(InvitationService::class), $c->get(AuthorizationService::class)));
 
     $router = new Router();
     (require $rootDir . '/routes/web.php')($router);
@@ -113,6 +131,7 @@ return static function (string $rootDir, ?Database $overrideDb = null, ?CacheInt
     $app->setMiddlewareAliases([
         'auth' => AuthMiddleware::class,
         'rate' => RateLimitMiddleware::class,
+        'workspace' => WorkspaceContextMiddleware::class,
     ]);
 
     return $app;

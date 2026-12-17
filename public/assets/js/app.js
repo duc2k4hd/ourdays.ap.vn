@@ -47,6 +47,12 @@ if (collapseBtn && appShell) {
     });
 }
 
+// Chuyển đổi Workspace nhanh (không dùng inline event handler để tuân thủ CSP)
+const wsSelect = document.getElementById('workspaceSwitcherSelect');
+if (wsSelect && wsSelect.form) {
+    wsSelect.addEventListener('change', () => wsSelect.form.submit());
+}
+
 // Mobile Bottom Sheet (Tạo mới & Khác)
 const backdrop = document.getElementById('mobileSheetBackdrop');
 function openSheet(id) {
