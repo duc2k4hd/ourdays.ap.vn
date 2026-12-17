@@ -2793,4 +2793,203 @@ a:hover {
         height: 62vh;
         min-height: 380px;
     }
+
+    /* ==================== MOBILE NATIVE-APP OVERHAUL (TẤT CẢ CÁC TRANG) ==================== */
+    .places-split {
+        grid-template-columns: 1fr !important;
+        gap: 14px;
+    }
+
+    .places-list-surface {
+        padding: 4px 14px;
+        border-radius: 16px;
+    }
+
+    .place-card-row {
+        gap: 10px;
+        padding: 12px 0;
+    }
+
+    .place-row-link {
+        flex: 1;
+        min-width: 0;
+        gap: 12px;
+    }
+
+    .place-info {
+        min-width: 0;
+        flex: 1;
+    }
+
+    .place-name {
+        font-size: 15px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .place-meta {
+        font-size: 13px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .place-pills {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .place-pills .pill {
+        white-space: nowrap;
+        font-size: 12px;
+        padding: 3px 9px;
+    }
+
+    .place-row-actions {
+        flex-shrink: 0;
+    }
+
+    /* Filter chips vuốt ngang 1 hàng gọn như app */
+    .filter-chips-row {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        gap: 8px;
+        padding: 2px 0 6px;
+        scrollbar-width: none;
+    }
+
+    .filter-chips-row::-webkit-scrollbar {
+        display: none;
+    }
+
+    .filter-chips-row > * {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+
+    /* Header mọi trang xếp dọc gọn, nút hành động dàn đều 1 hàng */
+    .page-header,
+    .places-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .page-title {
+        font-size: 22px;
+        line-height: 1.25;
+    }
+
+    .page-header > div:last-child:not(:first-child),
+    .page-header > form,
+    .places-header-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .places-header-actions .segmented-control {
+        flex: 1;
+    }
+
+    .places-header-actions .segmented-btn {
+        flex: 1;
+        text-align: center;
+    }
+
+    .page-header .btn,
+    .page-header form .btn {
+        min-height: 40px;
+        font-size: 13px;
+        padding: 8px 14px;
+    }
+
+    /* Không gian nội dung & padding tránh bị bottom nav che */
+    .page-body,
+    .main-content,
+    main.content {
+        padding-bottom: calc(92px + env(safe-area-inset-bottom));
+    }
+
+    /* Danh sách dạng thẻ bo tròn sạch kiểu iOS/Android trên mọi trang */
+    .flat-list {
+        background: var(--bg-surface, #fff);
+        border: 1px solid var(--border-hairline, #e2e8f0);
+        border-radius: 16px;
+        padding: 2px 14px;
+        box-shadow: var(--shadow-xs, 0 1px 3px rgba(15, 23, 42, 0.04));
+    }
+
+    .flat-list-item {
+        padding: 12px 0;
+        gap: 10px;
+        align-items: flex-start;
+    }
+
+    .flat-list-item > div,
+    .flat-list-main {
+        min-width: 0;
+    }
+
+    /* Form chuẩn mobile: 1 cột, font 16px tránh iOS tự zoom, vùng chạm >= 44px */
+    .form-row-2,
+    .form-row-3 {
+        grid-template-columns: 1fr !important;
+        gap: 12px;
+    }
+
+    .form-input,
+    .form-select,
+    textarea.form-input {
+        font-size: 16px;
+        min-height: 44px;
+        border-radius: 12px;
+        max-width: 100% !important;
+        width: 100%;
+    }
+
+    .btn {
+        min-height: 42px;
+        border-radius: 12px;
+    }
+
+    /* Làm đẹp ô chọn tệp ảnh/video trên mobile */
+    input[type="file"] {
+        width: 100%;
+        font-size: 13px;
+        padding: 8px;
+        background: var(--bg-surface, #fff);
+        border: 1px dashed var(--border-subtle, #cbd5e1);
+        border-radius: 12px;
+    }
+
+    input[type="file"]::file-selector-button {
+        background: var(--bg-subtle, #f1f5f9);
+        color: var(--text-primary, #0f172a);
+        border: 1px solid var(--border-subtle, #cbd5e1);
+        border-radius: 8px;
+        padding: 6px 12px;
+        margin-right: 10px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    /* Thanh bottom nav mờ kính kiểu app native */
+    .mobile-bottom-nav {
+        background: rgba(255, 255, 255, 0.92);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    /* Chống tràn ngang trên toàn bộ trang */
+    html,
+    body {
+        overflow-x: hidden;
+    }
 }
