@@ -1,0 +1,70 @@
+# LỘ TRÌNH TRIỂN KHAI DỰ ÁN (IMPLEMENTATION ROADMAP)
+
+Mỗi giai đoạn (Phase) phải đạt trạng thái **chạy được thực tế**, có migration, có kiểm thử tự động và cập nhật tài liệu trước khi chuyển sang giai đoạn tiếp theo.
+
+---
+
+## Phase 0 — Phân tích & Thiết kế Nền tảng — `[ĐÃ HOÀN THÀNH]`
+- [x] Khảo sát mã nguồn hiện tại và môi trường (PHP 8.4.4, Composer 2.8.6, extensions).
+- [x] Hoàn thiện 13 tài liệu phân tích & thiết kế trong `docs/` (`PRODUCT_REQUIREMENTS`, `ARCHITECTURE`, `DATABASE`, `ERD`, `PERMISSIONS`, `SECURITY`, `THREAT_MODEL`, `DESIGN_SYSTEM`, `API`, `DEPLOYMENT`, `TESTING`, `ROADMAP`, `CHANGELOG`).
+- [ ] **Chờ phê duyệt trước Phase 1**: Phê duyệt danh sách gói Composer (`vlucas/phpdotenv`, `firebase/php-jwt`, `monolog/monolog`, `phpunit/phpunit`) và cấu hình CSDL cục bộ.
+
+## Phase 1 — Foundation (Lõi PHP MVC, Bảo mật, Google Auth & App Shell) — `[CHƯA BẮT ĐẦU]`
+- Cấu trúc dự án PHP MVC Modular Monolith, PSR-4 autoloading, `.env.example`.
+- Core: `Application`, `Container`, `Router`, `Request`, `Response`, `Database` (PDO), `Session` (DB-backed), `View` (auto-escape), `ExceptionHandler` (kèm `request_id`).
+- Middleware: `RequestId`, `SecurityHeaders` (CSP nonce), `Csrf`, `RateLimit`, `Auth`.
+- Migration nhóm Identity (`users`, `user_identities`, `user_settings`, `user_sessions`, `login_history`) và trình chạy migration CLI (`bin/migrate.php`).
+- Google OAuth 2.0 + OIDC + PKCE (`/login`, `/auth/google`, `/auth/google/callback`, `/logout`).
+- Quản lý hồ sơ người dùng (`/settings/profile`, `/settings/security`, `/settings/appearance`).
+- Design System CSS Tokens (Light/Dark) + App Shell Desktop (Sidebar, Topbar) & Mobile (Bottom Nav, Drawer) + Reusable Components nền tảng.
+- Bộ Unit & Security Tests cho lõi, CSRF, Session và OAuth flow.
+
+## Phase 2 — Workspace & Authorization (Cốt lõi Phân quyền) — `[CHƯA BẮT ĐẦU]`
+- Migration: `workspaces`, `permissions`, `workspace_roles`, `workspace_role_permissions`, `workspace_members`, `workspace_invitations`, `resources`, `resource_permissions`, `audit_logs`, `security_logs`.
+- Tự động tạo Personal Workspace trong Transaction khi đăng ký lần đầu.
+- CRUD Shared Workspace, Workspace Switcher và chế độ xem tổng hợp.
+- `AuthorizationService` tập trung (RBAC + Resource-level + Anti-Privilege Escalation + `permission_version` invalidation).
+- Quy trình mời thành viên / chia sẻ tài nguyên lẻ (token hash 1 lần, hạn dùng, xác minh email OIDC).
+- Bộ **Authorization & IDOR Security Tests** đầy đủ (bắt buộc pass 100% trước khi sang Phase 3).
+
+## Phase 3 — Module Địa điểm (Places — Trọng tâm) — `[CHƯA BẮT ĐẦU]`
+- Migration & Seeder: `place_categories` (cây đa cấp), `regions` (đơn vị hành chính có phiên bản + khu vực quen dùng/cá nhân), `places`, `place_favorites`, `place_visits`, `place_visit_members`, `saved_filters`, `media_files`, `media_attachments`.
+- Upload ảnh an toàn (`MediaService`: xác minh MIME, giới hạn pixel, tái mã hóa xóa EXIF/GPS, lưu `storage/private/`, phục vụ qua `/media/{id}` có kiểm tra quyền).
+- CRUD Địa điểm, phát hiện trùng lặp, bộ lọc đa tiêu chí + lưu bộ lọc, đa chế độ xem (List mặc định, Compact, Table, Gallery, Map View qua `MapProviderInterface` Leaflet, Grouped View).
+- Lịch sử ghé thăm, thao tác nhanh & bulk actions có kiểm tra quyền từng mục, chia sẻ địa điểm lẻ.
+
+## Phase 4 — Quan hệ, Ngày quan trọng, Lịch & Nhắc nhở — `[CHƯA BẮT ĐẦU]`
+- Contacts & Nhóm quan hệ (riêng tư, liên kết tài khoản có đồng ý).
+- Birthdays (Dương lịch + Âm lịch Việt Nam có tháng nhuận, chính sách 29/02, nhiều mốc nhắc).
+- Anniversaries (đếm ngày chính xác theo lịch, cấu hình 0-based/1-based, cột mốc).
+- Calendar trung tâm (Tháng/Tuần/Ngày/Agenda, RRULE + exceptions, Export/Import ICS an toàn).
+- Notification Scheduler, Queue Worker, Idempotency Key, Exponential Backoff, Advisory Lock.
+
+## Phase 5 — Kế hoạch Đi chơi, Công việc & Chi phí Chung — `[CHƯA BẮT ĐẦU]`
+- Plans, Itineraries (kéo thả + nút lên/xuống mobile, snapshot địa điểm bảo toàn quyền riêng tư), RSVP, Polls, Plan Checklists.
+- Tasks & Checklists (cá nhân/nhóm, công việc con, lặp lại, Kanban, hoàn thành trực tiếp).
+- Expenses & Settlements (DECIMAL chính xác, chia đều/số tiền/tỷ lệ/số phần, phân bổ phần dư làm tròn chuẩn).
+
+## Phase 6 — Nội dung Cá nhân, Bộ sưu tập & Quà tặng — `[CHƯA BẮT ĐẦU]`
+- Memories, Albums, Timeline, On This Day.
+- Notes (Markdown an toàn, lưu nháp tự động, lịch sử phiên bản, Optimistic Locking `409 Conflict`).
+- Bucket List / Wishlist (chuyển thành Kế hoạch).
+- Gift Ideas (cơ chế ẩn với người nhận trong Workspace chung).
+- Collections đa tài nguyên (kiểm tra quyền từng mục con).
+
+## Phase 7 — Hoàn thiện Trải nghiệm & Hệ thống — `[CHƯA BẮT ĐẦU]`
+- Dashboard thực dụng (tùy chỉnh ẩn/hiện & sắp xếp widget).
+- Global Search & Command Palette (`Ctrl+K` / `Cmd+K`, tiếng Việt có/không dấu, tuân thủ quyền).
+- Notification Center (In-app, Email, Web Push tùy chọn).
+- Trash (khôi phục, xóa vĩnh viễn độc lập quyền, Undo, tự dọn dẹp).
+- User Settings hoàn chỉnh (xuất dữ liệu cá nhân, yêu cầu xóa tài khoản & xử lý workspace chung).
+- PWA (Manifest, Service Worker chỉ cache static assets an toàn, xóa sạch khi logout).
+
+## Phase 8 — Admin Panel (`/admin`) — `[CHƯA BẮT ĐẦU]`
+- Khu vực quản trị tách biệt hoàn toàn với Admin RBAC (6 vai trò) + xác thực tăng cường (MFA/WebAuthn).
+- Admin Dashboard số liệu thực tế, Quản lý User (khóa, thu hồi session, xử lý xóa/xuất dữ liệu), Quản trị metadata các module, System Settings, Audit Logs, Security Logs, Jobs Management.
+
+## Phase 9 — Production Readiness — `[CHƯA BẮT ĐẦU]`
+- Refactor, Security Review theo OWASP ASVS L2, Code Review.
+- Kiểm thử Responsive (320px → 2560px), Accessibility (WCAG 2.2 AA), Performance (EXPLAIN & Core Web Vitals).
+- Diễn tập Backup & Restore, cấu hình Nginx/PHP-FPM/Cron, hoàn thiện tài liệu vận hành.
