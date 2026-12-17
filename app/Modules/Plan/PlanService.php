@@ -156,8 +156,8 @@ final class PlanService
 
         $actorId = (int) $actor['id'];
         $title = trim((string) $input['title']);
-        $rawType = (string) ($input['plan_type'] ?? 'solo');
-        $planType = isset(self::PLAN_TYPES[$rawType]) ? $rawType : 'solo';
+        $rawType = (string) ($input['plan_type'] ?? 'group');
+        $planType = isset(self::PLAN_TYPES[$rawType]) ? $rawType : 'group';
         $rawStatus = (string) ($input['status'] ?? 'planning');
         $status = isset(self::STATUSES[$rawStatus]) ? $rawStatus : 'planning';
 
