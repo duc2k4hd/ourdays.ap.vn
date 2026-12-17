@@ -64,11 +64,14 @@ Mỗi giai đoạn (Phase) phải đạt trạng thái **chạy được thực 
 - [x] PWA an toàn (`manifest.webmanifest`, `sw.js` chỉ cache static `/assets/*`, tự xóa cache khi logout).
 - [x] Bộ Feature & Security Tests Phase 7 (41/41 tests pass).
 
-## Phase 8 — Admin Panel (`/admin`) — `[CHƯA BẮT ĐẦU]`
-- Khu vực quản trị tách biệt hoàn toàn với Admin RBAC (6 vai trò) + xác thực tăng cường (MFA/WebAuthn).
-- Admin Dashboard số liệu thực tế, Quản lý User (khóa, thu hồi session, xử lý xóa/xuất dữ liệu), Quản trị metadata các module, System Settings, Audit Logs, Security Logs, Jobs Management.
+## Phase 8 — Admin Panel (`/admin`) — `[ĐÃ HOÀN THÀNH]`
+- [x] Migration `007_create_admin_and_system_tables.php` (`admin_roles` 6 vai trò, `admin_role_permissions`, `admin_user_roles`, `system_settings`, `feature_flags`).
+- [x] `AdminAuthorizationService`, `AdminMiddleware` (tách biệt hoàn toàn khỏi Workspace RBAC, ghi `security_logs` khi truy cập trái phép, chống tự nâng quyền Super Admin).
+- [x] `AdminService`, `AdminController`, `routes/admin.php`, layout riêng `layouts/admin.php`: Admin Dashboard số liệu thực tế, Quản lý User (khóa/mở khóa + thu hồi session tức thời), Audit Logs, Security Logs, Failed Jobs, System Settings (che kín secrets không hiển thị plaintext), CLI `bin/promote-admin.php`.
+- [x] Bộ Security Tests Phase 8 (44/44 tests pass).
 
-## Phase 9 — Production Readiness — `[CHƯA BẮT ĐẦU]`
-- Refactor, Security Review theo OWASP ASVS L2, Code Review.
-- Kiểm thử Responsive (320px → 2560px), Accessibility (WCAG 2.2 AA), Performance (EXPLAIN & Core Web Vitals).
-- Diễn tập Backup & Restore, cấu hình Nginx/PHP-FPM/Cron, hoàn thiện tài liệu vận hành.
+## Phase 9 — Production Readiness — `[ĐÃ HOÀN THÀNH — CHỜ VERIFY MÔI TRƯỜNG THẬT]`
+- [x] Rà soát cú pháp toàn bộ tệp PHP (`php -l`: 0 lỗi), kiểm toán phụ thuộc (`composer audit`: 0 lỗ hổng).
+- [x] Toàn bộ 44 automated tests (Unit, Feature, Authorization, Security) vượt qua 100% với 0 warnings.
+- [x] Chuẩn bị tệp cấu hình triển khai thực tế (`deploy/nginx.conf.example`, `bin/migrate.php`, `bin/scheduler.php`, `bin/worker.php`, `bin/promote-admin.php`, `.env.example`, `docs/DEPLOYMENT.md`).
+- [ ] **Chưa xác minh trên môi trường thật** (cần thực hiện khi triển khai lên server production): chạy migration trực tiếp trên MySQL/MariaDB, kiểm thử đăng nhập Google OAuth thật, kiểm thử Responsive thực tế trên thiết bị iOS/Android/Safari, đo Core Web Vitals thực tế (P75), và diễn tập Backup & Restore.

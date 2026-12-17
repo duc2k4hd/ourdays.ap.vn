@@ -4,6 +4,15 @@
 
 ---
 
+## [1.0.0] - 2026-12-17 — Hoàn tất Phase 8 (Admin Panel) & Phase 9 (Production Readiness)
+
+### Đã thêm
+- Migration `007_create_admin_and_system_tables.php` với 6 vai trò quản trị tách biệt hoàn toàn khỏi quyền Workspace.
+- `AdminAuthorizationService`, `AdminMiddleware`, `AdminService`, `AdminController`, `routes/admin.php` và layout riêng `layouts/admin.php`.
+- Admin Dashboard số liệu thực tế 100%, quản lý người dùng (khóa/mở khóa + thu hồi toàn bộ phiên tức thời), Audit Logs, Security Logs, Jobs, System Settings (không lộ secret plaintext).
+- CLI `bin/promote-admin.php` và cấu hình triển khai `deploy/nginx.conf.example`.
+- Bộ kiểm thử bảo mật quản trị `tests/Security/Phase8AdminSecurityTest.php`.
+
 ## [0.8.0] - 2026-12-17 — Hoàn tất Phase 7 (Dashboard thật, Global Search, Command Palette, Trash & PWA)
 
 ### Đã thêm

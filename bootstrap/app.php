@@ -16,6 +16,7 @@ use App\Core\Session;
 use App\Core\View;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\SystemFeaturesController;
+use App\Http\Middleware\AdminMiddleware;
 use App\Http\Middleware\AuthMiddleware;
 use App\Http\Middleware\CsrfMiddleware;
 use App\Http\Middleware\RateLimitMiddleware;
@@ -23,6 +24,9 @@ use App\Http\Middleware\RequestIdMiddleware;
 use App\Http\Middleware\SecurityHeadersMiddleware;
 use App\Http\Middleware\SessionMiddleware;
 use App\Http\Middleware\WorkspaceContextMiddleware;
+use App\Modules\Admin\AdminAuthorizationService;
+use App\Modules\Admin\AdminController;
+use App\Modules\Admin\AdminService;
 use App\Modules\Auth\AuthController;
 use App\Modules\Auth\AuthService;
 use App\Modules\Auth\GoogleOidcClient;
@@ -127,6 +131,8 @@ return static function (string $rootDir, ?Database $overrideDb = null, ?CacheInt
     $container->singleton(SearchService::class, static fn (Container $c): SearchService => new SearchService($c->get(Database::class)));
     $container->singleton(TrashService::class, static fn (Container $c): TrashService => new TrashService($c->get(Database::class), $c->get(AuthorizationService::class), $c->get(AuditLogger::class)));
     $container->singleton(DataExportService::class, static fn (Container $c): DataExportService => new DataExportService($c->get(Database::class), $c->get(AuditLogger::class)));
+    $container->singleton(AdminAuthorizationService::class, static fn (Container $c): AdminAuthorizationService => new AdminAuthorizationService($c->get(Database::class)));
+    $container->singleton(AdminService::class, static fn (Container $c): AdminService => new AdminService($c->get(Database::class), $c->get(AdminAuthorizationService::class), $c->get(Session::class), $c->get(AuditLogger::class)));
 
     if ($overrideOidc !== null) {
         $container->instance(GoogleOidcClientInterface::class, $overrideOidc);
@@ -144,6 +150,7 @@ return static function (string $rootDir, ?Database $overrideDb = null, ?CacheInt
     $container->singleton(RateLimitMiddleware::class, static fn (Container $c): RateLimitMiddleware => new RateLimitMiddleware($c->get(CacheInterface::class), $c->get(Config::class), $c->get(Session::class)));
     $container->singleton(AuthMiddleware::class, static fn (Container $c): AuthMiddleware => new AuthMiddleware($c->get(Session::class), $c->get(UserRepository::class), $c->get(View::class)));
     $container->singleton(WorkspaceContextMiddleware::class, static fn (Container $c): WorkspaceContextMiddleware => new WorkspaceContextMiddleware($c->get(Session::class), $c->get(WorkspaceRepository::class), $c->get(WorkspaceService::class), $c->get(View::class)));
+    $container->singleton(AdminMiddleware::class, static fn (Container $c): AdminMiddleware => new AdminMiddleware($c->get(AdminAuthorizationService::class), $c->get(AuditLogger::class), $c->get(View::class)));
 
     // Controllers
     $container->bind(HomeController::class, static fn (Container $c): HomeController => new HomeController($c->get(Session::class), $c->get(View::class), $c->get(Config::class), $c->get(PlaceRepository::class), $c->get(LifeService::class), $c->get(CalendarService::class), $c->get(PlanService::class), $c->get(TaskService::class), $c->get(ContentService::class)));
@@ -159,10 +166,12 @@ return static function (string $rootDir, ?Database $overrideDb = null, ?CacheInt
     $container->bind(LifeController::class, static fn (Container $c): LifeController => new LifeController($c->get(LifeService::class), $c->get(CalendarService::class), $c->get(NotificationScheduler::class), $c->get(Session::class), $c->get(View::class), $c->get(Config::class)));
     $container->bind(PlanningController::class, static fn (Container $c): PlanningController => new PlanningController($c->get(PlanService::class), $c->get(TaskService::class), $c->get(ExpenseService::class), $c->get(WorkspaceRepository::class), $c->get(AuthorizationService::class), $c->get(Session::class), $c->get(View::class), $c->get(Config::class)));
     $container->bind(ContentController::class, static fn (Container $c): ContentController => new ContentController($c->get(ContentService::class), $c->get(WorkspaceRepository::class), $c->get(Session::class), $c->get(View::class), $c->get(Config::class)));
+    $container->bind(AdminController::class, static fn (Container $c): AdminController => new AdminController($c->get(AdminService::class), $c->get(Session::class), $c->get(View::class), $c->get(Config::class)));
 
     $router = new Router();
     (require $rootDir . '/routes/web.php')($router);
     (require $rootDir . '/routes/api.php')($router);
+    (require $rootDir . '/routes/admin.php')($router);
 
     $app = new Application($container, $router);
     $app->setGlobalMiddleware([
@@ -175,6 +184,7 @@ return static function (string $rootDir, ?Database $overrideDb = null, ?CacheInt
         'auth' => AuthMiddleware::class,
         'rate' => RateLimitMiddleware::class,
         'workspace' => WorkspaceContextMiddleware::class,
+        'admin' => AdminMiddleware::class,
     ]);
 
     return $app;

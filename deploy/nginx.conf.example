@@ -1,0 +1,44 @@
+# Cấu hình Nginx Production mẫu (chỉ thư mục public/ là document root)
+server {
+    listen 80;
+    server_name ourdays.ap.vn;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name ourdays.ap.vn;
+
+    root /var/www/ourdays.ap.vn/public;
+    index index.php;
+
+    client_max_body_size 15M;
+    server_tokens off;
+    autoindex off;
+
+    # Chặn toàn bộ tệp ẩn (.env, .git, ...)
+    location ~ /\.(?!well-known).* {
+        deny all;
+        access_log off;
+        log_not_found off;
+    }
+
+    # Static assets
+    location /assets/ {
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    # Front Controller
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location ~ \.php$ {
+        fastcgi_pass unix:/run/php/php8.4-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        include fastcgi_params;
+        fastcgi_hide_header X-Powered-By;
+    }
+}
