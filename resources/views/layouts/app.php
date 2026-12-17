@@ -14,6 +14,8 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="<?= $view->ea($csrfToken ?? '') ?>">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#2563EB">
     <title><?= $view->e($pageTitle ?? 'Tổng quan') ?> — <?= $view->e($appName ?? 'My Space') ?></title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -158,6 +160,12 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
                     </a>
                 </li>
                 <li>
+                    <a class="nav-link<?= $activeNav === 'trash' ? ' is-active' : '' ?>" href="/trash">
+                        <svg class="nav-icon" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+                        <span class="sidebar-label">Thùng rác</span>
+                    </a>
+                </li>
+                <li>
                     <a class="nav-link<?= $activeNav === 'settings' ? ' is-active' : '' ?>" href="/settings/profile">
                         <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                         <span class="sidebar-label">Cài đặt</span>
@@ -191,6 +199,10 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
             </nav>
 
             <div class="topbar-actions">
+                <button type="button" id="cmdPaletteTrigger" class="search-trigger" aria-label="Tìm kiếm nhanh">
+                    <span class="search-label">Tìm kiếm</span>
+                    <kbd class="kbd">Ctrl K</kbd>
+                </button>
                 <a href="/settings/profile" class="avatar-btn" title="<?= $view->ea($displayName) ?>" aria-label="Hồ sơ cá nhân">
                     <?php if (!empty($authUser['google_avatar_url'])): ?>
                         <img src="<?= $view->eu($authUser['google_avatar_url']) ?>" alt="<?= $view->ea($displayName) ?>" referrerpolicy="no-referrer">
@@ -263,6 +275,19 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
             </form>
         </li>
     </ul>
+</div>
+
+<!-- Command Palette (Ctrl+K / Cmd+K) -->
+<div id="cmdPaletteModal" class="cmd-modal" role="dialog" aria-modal="true" aria-label="Tìm kiếm và điều hướng nhanh">
+    <div class="cmd-panel">
+        <input id="cmdPaletteInput" class="cmd-input" type="search" placeholder="Tìm địa điểm, kế hoạch, sinh nhật, ghi chú..." autocomplete="off">
+        <ul id="cmdPaletteResults" class="flat-list cmd-results">
+            <li class="flat-list-item"><a href="/places/create">+ Thêm địa điểm mới</a><span class="form-hint">Tạo mới</span></li>
+            <li class="flat-list-item"><a href="/calendar">Mở Lịch</a><span class="form-hint">Điều hướng</span></li>
+            <li class="flat-list-item"><a href="/birthdays">Sinh nhật sắp tới</a><span class="form-hint">Điều hướng</span></li>
+            <li class="flat-list-item"><a href="/trash">Mở Thùng rác</a><span class="form-hint">Điều hướng</span></li>
+        </ul>
+    </div>
 </div>
 
 <script type="module" src="/assets/js/app.js"></script>

@@ -75,7 +75,85 @@ if (backdrop) {
     backdrop.addEventListener('click', closeAllSheets);
 }
 document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openCmdPalette();
+    } else if (e.key === 'Escape') {
         closeAllSheets();
+        closeCmdPalette();
     }
 });
+
+// Command Palette (Ctrl+K / Cmd+K) gọi /api/v1/search với debounce
+const cmdModal = document.getElementById('cmdPaletteModal');
+const cmdInput = document.getElementById('cmdPaletteInput');
+const cmdResults = document.getElementById('cmdPaletteResults');
+const cmdTrigger = document.getElementById('cmdPaletteTrigger');
+
+function openCmdPalette() {
+    if (!cmdModal || !cmdInput) return;
+    cmdModal.classList.add('is-open');
+    cmdInput.focus();
+}
+function closeCmdPalette() {
+    if (!cmdModal) return;
+    cmdModal.classList.remove('is-open');
+}
+if (cmdTrigger) cmdTrigger.addEventListener('click', openCmdPalette);
+if (cmdModal) {
+    cmdModal.addEventListener('click', (e) => {
+        if (e.target === cmdModal) closeCmdPalette();
+    });
+}
+
+let searchTimer = null;
+if (cmdInput && cmdResults) {
+    cmdInput.addEventListener('input', () => {
+        const q = cmdInput.value.trim();
+        clearTimeout(searchTimer);
+        if (q.length < 1) return;
+        searchTimer = setTimeout(async () => {
+            try {
+                const res = await fetch(`/api/v1/search?q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' } });
+                if (!res.ok) return;
+                const json = await res.json();
+                const items = Array.isArray(json.data) ? json.data : [];
+                cmdResults.textContent = '';
+                if (items.length === 0) {
+                    const li = document.createElement('li');
+                    li.className = 'flat-list-item';
+                    li.textContent = 'Không tìm thấy kết quả phù hợp.';
+                    cmdResults.appendChild(li);
+                    return;
+                }
+                items.forEach((item) => {
+                    const li = document.createElement('li');
+                    li.className = 'flat-list-item';
+                    const a = document.createElement('a');
+                    a.href = item.url;
+                    a.textContent = item.title;
+                    const meta = document.createElement('span');
+                    meta.className = 'form-hint';
+                    meta.textContent = `${item.type_label} · ${item.workspace_name}`;
+                    li.appendChild(a);
+                    li.appendChild(meta);
+                    cmdResults.appendChild(li);
+                });
+            } catch {
+                // Bỏ qua lỗi mạng tạm thời
+            }
+        }, 180);
+    });
+}
+
+// Đăng ký Service Worker PWA an toàn (chỉ cache static assets) & xóa cache khi logout
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+    document.querySelectorAll('form[action="/logout"]').forEach((form) => {
+        form.addEventListener('submit', () => {
+            if (navigator.serviceWorker.controller) {
+                navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_CACHES' });
+            }
+        });
+    });
+}

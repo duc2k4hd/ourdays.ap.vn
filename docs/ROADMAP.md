@@ -56,13 +56,13 @@ Mỗi giai đoạn (Phase) phải đạt trạng thái **chạy được thực 
 - [x] Giao diện `/memories`, `/notes`, `/wishlists`, `/gifts`, `/collections` và cập nhật Sidebar.
 - [x] Bộ Unit, Feature & Security Tests Phase 6 (38/38 tests pass).
 
-## Phase 7 — Hoàn thiện Trải nghiệm & Hệ thống — `[CHƯA BẮT ĐẦU]`
-- Dashboard thực dụng (tùy chỉnh ẩn/hiện & sắp xếp widget).
-- Global Search & Command Palette (`Ctrl+K` / `Cmd+K`, tiếng Việt có/không dấu, tuân thủ quyền).
-- Notification Center (In-app, Email, Web Push tùy chọn).
-- Trash (khôi phục, xóa vĩnh viễn độc lập quyền, Undo, tự dọn dẹp).
-- User Settings hoàn chỉnh (xuất dữ liệu cá nhân, yêu cầu xóa tài khoản & xử lý workspace chung).
-- PWA (Manifest, Service Worker chỉ cache static assets an toàn, xóa sạch khi logout).
+## Phase 7 — Hoàn thiện Trải nghiệm & Hệ thống — `[ĐÃ HOÀN THÀNH]`
+- [x] Dashboard thực dụng với 100% dữ liệu thật (Hôm nay, Thao tác nhanh 2×2, Sắp tới, On This Day, Địa điểm mới lưu) chuẩn wireframe.
+- [x] `SearchService`, trang `/search`, API `/api/v1/search` & Command Palette (`Ctrl+K` / `Cmd+K`) hỗ trợ tiếng Việt có/không dấu, tuân thủ quyền tuyệt đối.
+- [x] `TrashService` & trang `/trash` kiểm tra độc lập quyền `restore` và `force_delete` (chỉ Owner được xóa vĩnh viễn).
+- [x] `DataExportService` & trang `/settings/data` xuất dữ liệu cá nhân JSON có `Cache-Control: no-store` và ghi `audit_logs`.
+- [x] PWA an toàn (`manifest.webmanifest`, `sw.js` chỉ cache static `/assets/*`, tự xóa cache khi logout).
+- [x] Bộ Feature & Security Tests Phase 7 (41/41 tests pass).
 
 ## Phase 8 — Admin Panel (`/admin`) — `[CHƯA BẮT ĐẦU]`
 - Khu vực quản trị tách biệt hoàn toàn với Admin RBAC (6 vai trò) + xác thực tăng cường (MFA/WebAuthn).

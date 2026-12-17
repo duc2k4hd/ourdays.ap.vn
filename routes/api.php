@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Router;
+use App\Http\Controllers\SystemFeaturesController;
 use App\Modules\Place\ApiPlaceController;
 use App\Modules\User\ApiMeController;
 use App\Modules\Workspace\ApiWorkspaceController;
@@ -29,5 +30,6 @@ return static function (Router $router): void {
         $r->patch('/places/{id}', [ApiPlaceController::class, 'update']);
         $r->delete('/places/{id}', [ApiPlaceController::class, 'destroy']);
         $r->post('/places/{id}/favorite', [ApiPlaceController::class, 'toggleFavorite']);
+        $r->get('/search', [SystemFeaturesController::class, 'apiSearch']);
     });
 };

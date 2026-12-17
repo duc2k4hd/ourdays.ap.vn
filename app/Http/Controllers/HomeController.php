@@ -9,7 +9,12 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Core\Session;
 use App\Core\View;
-use App\Modules\User\UserRepository;
+use App\Modules\Calendar\CalendarService;
+use App\Modules\Content\ContentService;
+use App\Modules\Life\LifeService;
+use App\Modules\Place\PlaceRepository;
+use App\Modules\Plan\PlanService;
+use App\Modules\Task\TaskService;
 
 final class HomeController
 {
@@ -17,7 +22,12 @@ final class HomeController
         private readonly Session $session,
         private readonly View $view,
         private readonly Config $config,
-        private readonly UserRepository $users
+        private readonly PlaceRepository $places,
+        private readonly LifeService $life,
+        private readonly CalendarService $calendar,
+        private readonly PlanService $plans,
+        private readonly TaskService $tasks,
+        private readonly ContentService $content
     ) {
     }
 
@@ -32,17 +42,40 @@ final class HomeController
     public function dashboard(Request $request): Response
     {
         $user = (array) $request->attribute('auth_user');
-        $activeSessions = $this->users->listActiveSessions((int) $user['id']);
+        $userId = (int) $user['id'];
+        $tz = (string) ($user['timezone'] ?? 'Asia/Ho_Chi_Minh');
+        $isAll = (bool) $request->attribute('is_all_workspaces', false);
+        $activeWs = $request->attribute('active_workspace');
+        $wsId = (!$isAll && is_array($activeWs)) ? (int) $activeWs['id'] : null;
+        $wsLabel = $isAll ? 'Tất cả không gian' : (string) ($activeWs['name'] ?? 'Không gian cá nhân');
+
+        $todayYmd = (new \DateTimeImmutable('now', new \DateTimeZone($tz)))->format('Y-m-d');
+        $todayEvents = $this->calendar->aggregateEvents($userId, $todayYmd, $todayYmd, $wsId, $tz);
+        $openTasks = $this->tasks->listTasks($userId, $wsId, 'open');
+        $upcomingBirthdays = array_values(array_filter(
+            $this->life->listBirthdays($userId, $wsId, $tz),
+            static fn (array $b): bool => (int) $b['days_until'] <= 30
+        ));
+        $recentPlans = array_slice($this->plans->listPlans($userId, $wsId), 0, 3);
+        $recentPlaces = $this->places->searchForUser($userId, ['workspace_id' => $wsId, 'sort' => 'created_desc'], 1, 5)['items'];
+        $onThisDay = $this->content->listMemories($userId, $wsId, true, $todayYmd);
 
         $html = $this->view->render('pages/dashboard', [
             'pageTitle' => 'Tổng quan',
             'activeNav' => 'dashboard',
             'breadcrumbs' => [
-                ['label' => 'Cá nhân', 'url' => '/dashboard'],
+                ['label' => $wsLabel, 'url' => '/dashboard'],
                 ['label' => 'Tổng quan', 'url' => null],
             ],
             'user' => $user,
-            'activeSessionCount' => count($activeSessions),
+            'wsLabel' => $wsLabel,
+            'todayEvents' => $todayEvents,
+            'openTasks' => array_slice($openTasks, 0, 5),
+            'openTasksCount' => count($openTasks),
+            'upcomingBirthdays' => array_slice($upcomingBirthdays, 0, 5),
+            'recentPlans' => $recentPlans,
+            'recentPlaces' => $recentPlaces,
+            'onThisDay' => $onThisDay,
             'appName' => (string) $this->config->get('app.name', 'My Space'),
         ], 'layouts/app');
 

@@ -15,6 +15,7 @@ use App\Core\Router;
 use App\Core\Session;
 use App\Core\View;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\SystemFeaturesController;
 use App\Http\Middleware\AuthMiddleware;
 use App\Http\Middleware\CsrfMiddleware;
 use App\Http\Middleware\RateLimitMiddleware;
@@ -44,8 +45,11 @@ use App\Modules\Place\PlaceRepository;
 use App\Modules\Place\PlaceService;
 use App\Modules\Plan\PlanService;
 use App\Modules\Plan\PlanningController;
+use App\Modules\Search\SearchService;
 use App\Modules\Task\TaskService;
+use App\Modules\Trash\TrashService;
 use App\Modules\User\ApiMeController;
+use App\Modules\User\DataExportService;
 use App\Modules\User\ProfileController;
 use App\Modules\User\UserRepository;
 use App\Modules\Workspace\ApiWorkspaceController;
@@ -120,6 +124,9 @@ return static function (string $rootDir, ?Database $overrideDb = null, ?CacheInt
     $container->singleton(TaskService::class, static fn (Container $c): TaskService => new TaskService($c->get(Database::class), $c->get(AuthorizationService::class), $c->get(ResourceSharingService::class), $c->get(AuditLogger::class)));
     $container->singleton(ExpenseService::class, static fn (Container $c): ExpenseService => new ExpenseService($c->get(Database::class), $c->get(AuthorizationService::class), $c->get(ResourceSharingService::class), $c->get(AuditLogger::class)));
     $container->singleton(ContentService::class, static fn (Container $c): ContentService => new ContentService($c->get(Database::class), $c->get(AuthorizationService::class), $c->get(ResourceSharingService::class), $c->get(PlanService::class), $c->get(AuditLogger::class)));
+    $container->singleton(SearchService::class, static fn (Container $c): SearchService => new SearchService($c->get(Database::class)));
+    $container->singleton(TrashService::class, static fn (Container $c): TrashService => new TrashService($c->get(Database::class), $c->get(AuthorizationService::class), $c->get(AuditLogger::class)));
+    $container->singleton(DataExportService::class, static fn (Container $c): DataExportService => new DataExportService($c->get(Database::class), $c->get(AuditLogger::class)));
 
     if ($overrideOidc !== null) {
         $container->instance(GoogleOidcClientInterface::class, $overrideOidc);
@@ -139,7 +146,8 @@ return static function (string $rootDir, ?Database $overrideDb = null, ?CacheInt
     $container->singleton(WorkspaceContextMiddleware::class, static fn (Container $c): WorkspaceContextMiddleware => new WorkspaceContextMiddleware($c->get(Session::class), $c->get(WorkspaceRepository::class), $c->get(WorkspaceService::class), $c->get(View::class)));
 
     // Controllers
-    $container->bind(HomeController::class, static fn (Container $c): HomeController => new HomeController($c->get(Session::class), $c->get(View::class), $c->get(Config::class), $c->get(UserRepository::class)));
+    $container->bind(HomeController::class, static fn (Container $c): HomeController => new HomeController($c->get(Session::class), $c->get(View::class), $c->get(Config::class), $c->get(PlaceRepository::class), $c->get(LifeService::class), $c->get(CalendarService::class), $c->get(PlanService::class), $c->get(TaskService::class), $c->get(ContentService::class)));
+    $container->bind(SystemFeaturesController::class, static fn (Container $c): SystemFeaturesController => new SystemFeaturesController($c->get(SearchService::class), $c->get(TrashService::class), $c->get(DataExportService::class), $c->get(Session::class), $c->get(View::class), $c->get(Config::class)));
     $container->bind(AuthController::class, static fn (Container $c): AuthController => new AuthController($c->get(GoogleOidcClientInterface::class), $c->get(AuthService::class), $c->get(Session::class), $c->get(View::class), $c->get(Config::class)));
     $container->bind(ProfileController::class, static fn (Container $c): ProfileController => new ProfileController($c->get(UserRepository::class), $c->get(Session::class), $c->get(View::class), $c->get(Config::class)));
     $container->bind(ApiMeController::class, static fn (Container $c): ApiMeController => new ApiMeController($c->get(UserRepository::class), $c->get(Session::class)));

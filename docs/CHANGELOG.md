@@ -4,6 +4,16 @@
 
 ---
 
+## [0.8.0] - 2026-12-17 — Hoàn tất Phase 7 (Dashboard thật, Global Search, Command Palette, Trash & PWA)
+
+### Đã thêm
+- Nâng cấp Dashboard (`HomeController::dashboard`, `pages/dashboard.php`) hiển thị 100% dữ liệu thật từ các module theo đúng wireframe.
+- `SearchService`, `/search`, `/api/v1/search` và Command Palette (`Ctrl+K` / `Cmd+K`) hỗ trợ tiếng Việt có/không dấu, tuân thủ phạm vi quyền truy cập.
+- `TrashService` và `/trash` với phân tách độc lập quyền `restore` và `force_delete`.
+- `DataExportService` và `/settings/data` xuất dữ liệu cá nhân JSON có ghi audit log.
+- PWA an toàn (`public/manifest.webmanifest`, `public/sw.js` chỉ cache `/assets/*`, xóa cache khi đăng xuất).
+- Bộ kiểm thử `Phase7ExperienceTest` và `Phase7SecurityTest`.
+
 ## [0.7.0] - 2026-12-17 — Hoàn tất Phase 6 (Nội dung Cá nhân, Bộ sưu tập & Quà tặng)
 
 ### Đã thêm

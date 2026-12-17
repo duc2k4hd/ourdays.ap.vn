@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Core\Router;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\SystemFeaturesController;
 use App\Modules\Auth\AuthController;
 use App\Modules\Content\ContentController;
 use App\Modules\Life\LifeController;
@@ -107,5 +108,13 @@ return static function (Router $router): void {
 
         $r->get('/settings/appearance', [ProfileController::class, 'showAppearance']);
         $r->post('/settings/appearance', [ProfileController::class, 'updateAppearance']);
+        $r->get('/settings/data', [SystemFeaturesController::class, 'dataSettings']);
+        $r->get('/settings/data/export', [SystemFeaturesController::class, 'exportData']);
+
+        // Global Search & Trash
+        $r->get('/search', [SystemFeaturesController::class, 'searchPage']);
+        $r->get('/trash', [SystemFeaturesController::class, 'trashPage']);
+        $r->post('/trash/{id}/restore', [SystemFeaturesController::class, 'restoreTrash']);
+        $r->post('/trash/{id}/force-delete', [SystemFeaturesController::class, 'forceDeleteTrash']);
     });
 };

@@ -1,0 +1,9 @@
+{
+  "name": "My Space — Quản lý đời sống cá nhân",
+  "short_name": "My Space",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#F8F9FA",
+  "theme_color": "#2563EB",
+  "lang": "vi"
+}
