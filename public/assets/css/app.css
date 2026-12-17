@@ -93,14 +93,73 @@ a:hover {
 
 .app-shell.is-collapsed .sidebar {
     width: var(--sidebar-collapsed-width);
+    padding: var(--space-4) 10px;
 }
 
 .app-shell.is-collapsed .sidebar-label,
 .app-shell.is-collapsed .brand-name,
 .app-shell.is-collapsed .workspace-switcher-text,
-.app-shell.is-collapsed .nav-group-label,
 .app-shell.is-collapsed .ws-switcher-form {
     display: none;
+}
+
+.app-shell.is-collapsed .brand-row {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 2px 0 14px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.app-shell.is-collapsed .brand-link {
+    gap: 0;
+}
+
+.app-shell.is-collapsed .nav-group-label {
+    font-size: 0;
+    line-height: 0;
+    height: 1px;
+    width: 24px;
+    padding: 0;
+    margin: 10px auto;
+    background: var(--border-subtle);
+    overflow: hidden;
+}
+
+.app-shell.is-collapsed .nav-group-label:first-child {
+    display: none;
+}
+
+.app-shell.is-collapsed .nav-list {
+    align-items: center;
+    gap: 4px;
+}
+
+.app-shell.is-collapsed .nav-link {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+    border-radius: var(--radius-md);
+}
+
+.app-shell.is-collapsed .sidebar-footer {
+    align-items: center;
+    gap: 8px;
+}
+
+.app-shell.is-collapsed .theme-pill {
+    width: 40px;
+    margin: 0 auto;
+}
+
+.app-shell.is-collapsed .nav-logout-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
 }
 
 .brand-row {
