@@ -2993,3 +2993,164 @@ a:hover {
         overflow-x: hidden;
     }
 }
+
+/* ==================== BIRTHDAY AVATAR & 1:1 CROPPER MODAL ==================== */
+.bday-avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 1px solid var(--border-subtle, #e2e8f0);
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-weight: 700;
+    font-size: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.bday-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.avatar-upload-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.avatar-preview-box {
+    width: 72px;
+    height: 72px;
+    border-radius: 16px;
+    object-fit: cover;
+    border: 2px solid #2563eb;
+    background: #f1f5f9;
+    flex-shrink: 0;
+}
+
+.crop-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(15, 23, 42, 0.82);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.crop-modal.is-open {
+    display: flex;
+}
+
+.crop-panel {
+    width: 100%;
+    max-width: 420px;
+    background: #fff;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+.crop-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 18px 12px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.crop-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.crop-sub {
+    font-size: 12px;
+    color: #64748b;
+    margin-top: 2px;
+}
+
+.crop-close {
+    border: none;
+    background: #f1f5f9;
+    color: #0f172a;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.crop-canvas-wrap {
+    position: relative;
+    width: min(320px, calc(100vw - 64px));
+    height: min(320px, calc(100vw - 64px));
+    margin: 16px auto;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 2px solid #2563eb;
+    touch-action: none;
+    background: #0f172a;
+}
+
+.crop-canvas-wrap canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+}
+
+.crop-canvas-wrap canvas:active {
+    cursor: grabbing;
+}
+
+.crop-grid {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.28) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.28) 1px, transparent 1px);
+    background-size: 33.333% 33.333%;
+}
+
+.crop-controls {
+    padding: 0 20px 14px;
+}
+
+.crop-zoom-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: #475569;
+    font-weight: 600;
+}
+
+.crop-zoom-row input[type="range"] {
+    flex: 1;
+    accent-color: #2563eb;
+}
+
+.crop-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 18px 16px;
+    border-top: 1px solid #e2e8f0;
+    background: #f8fafc;
+}

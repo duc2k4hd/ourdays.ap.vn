@@ -161,10 +161,11 @@ final class LifeService
         }
 
         $rows = $this->db->fetchAll(
-            "SELECT DISTINCT b.*, r.public_id, w.name AS workspace_name
+            "SELECT DISTINCT b.*, r.public_id, w.name AS workspace_name, mf.public_id AS avatar_media_public_id
              FROM birthdays b
              INNER JOIN resources r ON r.id = b.resource_id
              INNER JOIN workspaces w ON w.id = b.workspace_id
+             LEFT JOIN media_files mf ON mf.id = b.avatar_media_id AND mf.deleted_at IS NULL
              LEFT JOIN workspace_members wm ON wm.workspace_id = b.workspace_id AND wm.user_id = :u2 AND wm.status = 'active'
              LEFT JOIN resource_permissions rp ON rp.resource_id = b.resource_id AND rp.user_id = :u3 AND rp.revoked_at IS NULL AND (rp.expires_at IS NULL OR rp.expires_at > :now_rp)
              WHERE " . implode(' AND ', $where),
@@ -216,15 +217,17 @@ final class LifeService
         $res = $this->db->transaction(function (Database $db) use ($workspaceId, $actorId, $name, $day, $month, $year, $calType, $isLeap, $leapPolicy, $input, $now): array {
             $resourceId = $this->sharing->registerResource($workspaceId, $actorId, 'birthday', 'workspace', 'Sinh nhật ' . $name);
             $db->execute(
-                'INSERT INTO birthdays (resource_id, workspace_id, contact_id, person_name, normalized_name, relationship_group, calendar_type, birth_day, birth_month, birth_year, is_lunar_leap_month, leap_day_policy, gift_ideas_text, notes, is_active, created_by, created_at, updated_at)
-                 VALUES (:rid, :wid, :cid, :name, :nname, :grp, :cal, :d, :m, :y, :leap, :policy, :gift, :notes, 1, :uid, :c, :u)',
+                'INSERT INTO birthdays (resource_id, workspace_id, contact_id, person_name, nickname, normalized_name, relationship_group, phone, calendar_type, birth_day, birth_month, birth_year, is_lunar_leap_month, leap_day_policy, gift_ideas_text, notes, is_active, created_by, created_at, updated_at)
+                 VALUES (:rid, :wid, :cid, :name, :nick, :nname, :grp, :phone, :cal, :d, :m, :y, :leap, :policy, :gift, :notes, 1, :uid, :c, :u)',
                 [
                     'rid' => $resourceId,
                     'wid' => $workspaceId,
                     'cid' => !empty($input['contact_id']) ? (int) $input['contact_id'] : null,
                     'name' => $name,
+                    'nick' => !empty($input['nickname']) ? trim((string) $input['nickname']) : null,
                     'nname' => Str::normalizeVietnamese($name),
                     'grp' => isset(self::RELATIONSHIP_GROUPS[$input['relationship_group'] ?? '']) ? $input['relationship_group'] : 'friend',
+                    'phone' => !empty($input['phone']) ? trim((string) $input['phone']) : null,
                     'cal' => $calType,
                     'd' => $day,
                     'm' => $month,
@@ -268,6 +271,14 @@ final class LifeService
 
         $this->audit->log($actorId, 'birthday.created', 'birthday', $res['resource_id'], $workspaceId, 'success', $request);
         return $res;
+    }
+
+    public function setBirthdayAvatar(int $birthdayId, int $mediaId): void
+    {
+        $this->db->execute(
+            'UPDATE birthdays SET avatar_media_id = :mid, updated_at = :now WHERE id = :id',
+            ['mid' => $mediaId, 'now' => gmdate('Y-m-d H:i:s'), 'id' => $birthdayId]
+        );
     }
 
     // ==================== ANNIVERSARIES ====================

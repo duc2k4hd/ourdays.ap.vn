@@ -11,6 +11,7 @@ use App\Core\Session;
 use App\Core\View;
 use App\Http\Requests\Validator;
 use App\Modules\Calendar\CalendarService;
+use App\Modules\Media\MediaService;
 use App\Modules\Notification\NotificationScheduler;
 use Throwable;
 
@@ -22,7 +23,8 @@ final class LifeController
         private readonly NotificationScheduler $notifications,
         private readonly Session $session,
         private readonly View $view,
-        private readonly Config $config
+        private readonly Config $config,
+        private readonly ?MediaService $media = null
     ) {
     }
 
@@ -118,6 +120,7 @@ final class LifeController
         $user = (array) $request->attribute('auth_user');
         $validator = Validator::make($request->allInput(), [
             'person_name' => ['required', 'string', 'min:1', 'max:150'],
+            'nickname' => ['nullable', 'string', 'max:100'],
             'birth_day' => ['required', 'int'],
             'birth_month' => ['required', 'int'],
             'birth_year' => ['nullable', 'int'],
@@ -125,6 +128,7 @@ final class LifeController
             'is_lunar_leap_month' => ['nullable', 'bool'],
             'leap_day_policy' => ['nullable', 'in:feb_28,mar_01'],
             'relationship_group' => ['nullable', 'string', 'max:48'],
+            'phone' => ['nullable', 'string', 'max:40'],
             'gift_ideas_text' => ['nullable', 'string', 'max:1000'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
@@ -135,7 +139,16 @@ final class LifeController
         }
 
         try {
-            $this->life->createBirthday($user, $this->resolveTargetWorkspaceId($request), $validator->validated(), $request);
+            $wsId = $this->resolveTargetWorkspaceId($request);
+            $created = $this->life->createBirthday($user, $wsId, $validator->validated(), $request);
+
+            // Lưu ảnh đại diện 1:1 (nếu người dùng có tải lên)
+            $files = $request->files();
+            if ($this->media !== null && !empty($files['avatar']) && is_array($files['avatar']) && ($files['avatar']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
+                $uploaded = $this->media->uploadImageForResource($user, $wsId, (int) $created['resource_id'], $files['avatar'], 'avatar', $request);
+                $this->life->setBirthdayAvatar((int) $created['id'], (int) $uploaded['id']);
+            }
+
             $this->session->flash('success', 'Đã lưu sinh nhật và thiết lập lịch nhắc tự động.');
         } catch (Throwable $e) {
             $this->session->flash('error', $e->getMessage());
