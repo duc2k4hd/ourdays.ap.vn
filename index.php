@@ -5,6 +5,25 @@ declare(strict_types=1);
 use App\Core\Request;
 
 $rootDir = __DIR__;
+
+// Tự động đảm bảo quyền đọc cho static assets nếu Git Deploy trên shared hosting vừa reset về 750/640
+$cssCheck = $rootDir . '/assets/css/app.css';
+if (is_file($cssCheck) && ((fileperms($cssCheck) & 0o004) === 0)) {
+    @chmod($rootDir . '/assets', 0755);
+    $it = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($rootDir . '/assets', FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::SELF_FIRST
+    );
+    foreach ($it as $item) {
+        @chmod($item->getPathname(), $item->isDir() ? 0755 : 0644);
+    }
+    foreach (['favicon.ico', 'manifest.webmanifest', 'sw.js'] as $staticFile) {
+        if (is_file($rootDir . '/' . $staticFile)) {
+            @chmod($rootDir . '/' . $staticFile, 0644);
+        }
+    }
+}
+
 require $rootDir . '/vendor/autoload.php';
 
 $factory = require $rootDir . '/bootstrap/app.php';
