@@ -198,6 +198,13 @@ if (mapWrap && tileLayer && markerLayer && popupCard) {
                 img.className = 'osm-tile';
                 img.alt = '';
                 img.draggable = false;
+                img.referrerPolicy = 'strict-origin-when-cross-origin';
+                img.onerror = () => {
+                    if (!img.dataset.fallback) {
+                        img.dataset.fallback = '1';
+                        img.src = `https://a.basemaps.cartocdn.com/rastertiles/voyager/${zoom}/${wrappedCol}/${row}.png`;
+                    }
+                };
                 img.src = `https://tile.openstreetmap.org/${zoom}/${wrappedCol}/${row}.png`;
                 img.style.left = `${Math.round(col * TILE_SIZE - topLeftX)}px`;
                 img.style.top = `${Math.round(row * TILE_SIZE - topLeftY)}px`;
