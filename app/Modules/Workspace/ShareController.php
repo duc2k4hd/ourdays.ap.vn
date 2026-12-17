@@ -151,6 +151,7 @@ final class ShareController
             'visitStatuses' => PlaceService::VISIT_STATUSES,
             'planTypes' => PlanService::PLAN_TYPES,
             'planStatuses' => PlanService::STATUSES,
+            'appUrl' => rtrim((string) $this->config->get('app.url', 'https://ourdays.ap.vn'), '/'),
             'appName' => (string) $this->config->get('app.name', 'My Space'),
         ]);
 

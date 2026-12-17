@@ -324,7 +324,7 @@ final class PublicShareService
         }
 
         $place['media'] = $this->db->fetchAll(
-            'SELECT mf.public_id, mf.original_name, mf.mime_type
+            'SELECT mf.public_id, mf.original_name, mf.mime_type, mf.width, mf.height
              FROM media_attachments ma
              INNER JOIN media_files mf ON mf.id = ma.media_id
              WHERE ma.resource_id = :rid AND mf.deleted_at IS NULL
@@ -382,7 +382,7 @@ final class PublicShareService
         }
 
         $memory['media'] = $this->db->fetchAll(
-            'SELECT mf.public_id, mf.original_name, mf.mime_type
+            'SELECT mf.public_id, mf.original_name, mf.mime_type, mf.width, mf.height
              FROM media_attachments ma
              INNER JOIN media_files mf ON mf.id = ma.media_id
              WHERE ma.resource_id = :rid AND mf.deleted_at IS NULL

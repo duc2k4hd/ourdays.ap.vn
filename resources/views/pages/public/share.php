@@ -50,6 +50,77 @@ if ($type === 'place') {
         $mapsUrl = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode(trim($title . ' ' . $addr));
     }
 }
+$appBaseUrl = rtrim((string) ($appUrl ?? 'https://ourdays.ap.vn'), '/');
+$canonicalUrl = $appBaseUrl . '/s/' . $token;
+
+// Chuẩn bị Meta Title, Description & Image chuẩn cho Facebook, Zalo, Messenger, Telegram, X/Twitter, WhatsApp, Discord
+$ogTitle = $title . ' — ' . $typeBadge . ' | ' . $appName;
+$descParts = [];
+if ($type === 'place') {
+    if (!empty($item['category_name'])) {
+        $descParts[] = (string) $item['category_name'];
+    }
+    if ($addr !== '') {
+        $descParts[] = $addr;
+    }
+    if (!empty($item['price_range'])) {
+        $descParts[] = 'Giá: ' . ($priceRanges[$item['price_range']] ?? $item['price_range']);
+    }
+    if (!empty($item['personal_rating'])) {
+        $descParts[] = (int) $item['personal_rating'] . '/5★';
+    }
+    if (!empty($item['short_description'])) {
+        $descParts[] = (string) $item['short_description'];
+    } elseif (!empty($item['detailed_notes'])) {
+        $descParts[] = (string) $item['detailed_notes'];
+    }
+} elseif ($type === 'plan') {
+    $descParts[] = $planTypes[$item['plan_type'] ?? 'solo'] ?? 'Kế hoạch đi chơi';
+    if (!empty($item['duration_label'])) {
+        $descParts[] = (string) $item['duration_label'];
+    }
+    if (!empty($item['start_date'])) {
+        $descParts[] = 'Ngày ' . $item['start_date'];
+    }
+    if (!empty($item['description'])) {
+        $descParts[] = (string) $item['description'];
+    }
+} elseif ($type === 'memory') {
+    if (!empty($item['memory_date'])) {
+        $descParts[] = 'Ngày ' . $item['memory_date'];
+    }
+    if (!empty($item['location_text'])) {
+        $descParts[] = (string) $item['location_text'];
+    }
+    if (!empty($item['content'])) {
+        $descParts[] = (string) $item['content'];
+    }
+}
+$ogDescription = trim(preg_replace('/\s+/', ' ', implode(' · ', array_filter($descParts))) ?? '');
+if ($ogDescription === '') {
+    $ogDescription = "{$typeBadge} được chia sẻ bởi {$share['owner_name']} trên {$appName}.";
+}
+$ogDescription = mb_substr($ogDescription, 0, 200, 'UTF-8');
+
+$ogImage = null;
+$ogImageMime = null;
+$ogImageW = null;
+$ogImageH = null;
+$ogVideo = null;
+$ogVideoMime = null;
+foreach ($mediaItems as $m) {
+    $mMime = (string) ($m['mime_type'] ?? '');
+    if ($ogImage === null && !str_starts_with($mMime, 'video/')) {
+        $ogImage = $appBaseUrl . '/s/' . $token . '/media/' . $m['public_id'];
+        $ogImageMime = $mMime ?: 'image/jpeg';
+        $ogImageW = !empty($m['width']) ? (int) $m['width'] : null;
+        $ogImageH = !empty($m['height']) ? (int) $m['height'] : null;
+    }
+    if ($ogVideo === null && str_starts_with($mMime, 'video/')) {
+        $ogVideo = $appBaseUrl . '/s/' . $token . '/media/' . $m['public_id'];
+        $ogVideoMime = $mMime;
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="vi">
@@ -57,7 +128,50 @@ if ($type === 'place') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#2563EB">
-    <title><?= $view->e($title) ?> — <?= $view->e($appName) ?></title>
+    <meta name="robots" content="noindex, nofollow">
+    <title><?= $view->e($ogTitle) ?></title>
+    <meta name="description" content="<?= $view->ea($ogDescription) ?>">
+    <link rel="canonical" href="<?= $view->ea($canonicalUrl) ?>">
+
+    <!-- Open Graph (Facebook, Zalo, Messenger, Telegram, WhatsApp, Discord, LinkedIn, iMessage) -->
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="<?= $view->ea($appName) ?>">
+    <meta property="og:locale" content="vi_VN">
+    <meta property="og:url" content="<?= $view->ea($canonicalUrl) ?>">
+    <meta property="og:title" content="<?= $view->ea($ogTitle) ?>">
+    <meta property="og:description" content="<?= $view->ea($ogDescription) ?>">
+    <?php if ($ogImage !== null): ?>
+        <meta property="og:image" content="<?= $view->ea($ogImage) ?>">
+        <meta property="og:image:secure_url" content="<?= $view->ea($ogImage) ?>">
+        <meta property="og:image:type" content="<?= $view->ea($ogImageMime ?? 'image/jpeg') ?>">
+        <meta property="og:image:alt" content="<?= $view->ea($title) ?>">
+        <?php if ($ogImageW !== null && $ogImageH !== null): ?>
+            <meta property="og:image:width" content="<?= $ogImageW ?>">
+            <meta property="og:image:height" content="<?= $ogImageH ?>">
+        <?php endif; ?>
+    <?php endif; ?>
+    <?php if ($ogVideo !== null): ?>
+        <meta property="og:video" content="<?= $view->ea($ogVideo) ?>">
+        <meta property="og:video:secure_url" content="<?= $view->ea($ogVideo) ?>">
+        <meta property="og:video:type" content="<?= $view->ea($ogVideoMime ?? 'video/mp4') ?>">
+    <?php endif; ?>
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="<?= $ogImage !== null ? 'summary_large_image' : 'summary' ?>">
+    <meta name="twitter:title" content="<?= $view->ea($ogTitle) ?>">
+    <meta name="twitter:description" content="<?= $view->ea($ogDescription) ?>">
+    <?php if ($ogImage !== null): ?>
+        <meta name="twitter:image" content="<?= $view->ea($ogImage) ?>">
+        <meta name="twitter:image:alt" content="<?= $view->ea($title) ?>">
+    <?php endif; ?>
+
+    <!-- Schema / Zalo / Google fallback -->
+    <meta itemprop="name" content="<?= $view->ea($ogTitle) ?>">
+    <meta itemprop="description" content="<?= $view->ea($ogDescription) ?>">
+    <?php if ($ogImage !== null): ?>
+        <meta itemprop="image" content="<?= $view->ea($ogImage) ?>">
+    <?php endif; ?>
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
