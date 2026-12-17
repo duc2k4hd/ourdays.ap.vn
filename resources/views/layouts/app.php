@@ -62,6 +62,36 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
                     </a>
                 </li>
                 <li>
+                    <a class="nav-link<?= $activeNav === 'calendar' ? ' is-active' : '' ?>" href="/calendar">
+                        <svg class="nav-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                        <span class="sidebar-label">Lịch</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link<?= $activeNav === 'contacts' ? ' is-active' : '' ?>" href="/contacts">
+                        <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0-3-3.85"/></svg>
+                        <span class="sidebar-label">Mọi người</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link<?= $activeNav === 'birthdays' ? ' is-active' : '' ?>" href="/birthdays">
+                        <svg class="nav-icon" viewBox="0 0 24 24"><path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"/><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"/><path d="M12 7V4"/></svg>
+                        <span class="sidebar-label">Sinh nhật</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link<?= $activeNav === 'anniversaries' ? ' is-active' : '' ?>" href="/anniversaries">
+                        <svg class="nav-icon" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                        <span class="sidebar-label">Kỷ niệm</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link<?= $activeNav === 'notifications' ? ' is-active' : '' ?>" href="/notifications">
+                        <svg class="nav-icon" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                        <span class="sidebar-label">Thông báo</span>
+                    </a>
+                </li>
+                <li>
                     <a class="nav-link<?= $activeNav === 'workspaces' ? ' is-active' : '' ?>" href="/workspaces">
                         <svg class="nav-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
                         <span class="sidebar-label">Không gian</span>
@@ -150,9 +180,9 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
         <span class="mobile-nav-create-circle" aria-hidden="true">+</span>
         <span>Tạo mới</span>
     </button>
-    <a class="mobile-nav-item<?= $activeNav === 'workspaces' ? ' is-active' : '' ?>" href="/workspaces">
-        <svg class="nav-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-        <span>Không gian</span>
+    <a class="mobile-nav-item<?= $activeNav === 'calendar' ? ' is-active' : '' ?>" href="/calendar">
+        <svg class="nav-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        <span>Lịch</span>
     </a>
     <button type="button" class="mobile-nav-item" data-open-sheet="sheetMore" aria-label="Khác">
         <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
@@ -166,9 +196,9 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
     <h2 class="section-heading">Tạo mới nhanh</h2>
     <div class="quick-actions-grid" style="margin-bottom:0;">
         <a class="quick-action-btn" href="/places/create">+ Địa điểm</a>
-        <a class="quick-action-btn" href="/workspaces">+ Không gian</a>
-        <a class="quick-action-btn" href="/invitations">Lời mời</a>
-        <a class="quick-action-btn" href="/settings/profile">Hồ sơ</a>
+        <a class="quick-action-btn" href="/birthdays">+ Sinh nhật</a>
+        <a class="quick-action-btn" href="/anniversaries">+ Kỷ niệm</a>
+        <a class="quick-action-btn" href="/calendar">+ Sự kiện</a>
     </div>
 </div>
 

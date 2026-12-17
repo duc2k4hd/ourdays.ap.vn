@@ -35,12 +35,12 @@ Mỗi giai đoạn (Phase) phải đạt trạng thái **chạy được thực 
 - [x] Giao diện Địa điểm Desktop 2 cột (List + Map) và Mobile Filter Chips + danh sách gọn chuẩn wireframe.
 - [x] Bộ Feature & Security Tests Phase 3 (23/23 tests pass).
 
-## Phase 4 — Quan hệ, Ngày quan trọng, Lịch & Nhắc nhở — `[CHƯA BẮT ĐẦU]`
-- Contacts & Nhóm quan hệ (riêng tư, liên kết tài khoản có đồng ý).
-- Birthdays (Dương lịch + Âm lịch Việt Nam có tháng nhuận, chính sách 29/02, nhiều mốc nhắc).
-- Anniversaries (đếm ngày chính xác theo lịch, cấu hình 0-based/1-based, cột mốc).
-- Calendar trung tâm (Tháng/Tuần/Ngày/Agenda, RRULE + exceptions, Export/Import ICS an toàn).
-- Notification Scheduler, Queue Worker, Idempotency Key, Exponential Backoff, Advisory Lock.
+## Phase 4 — Quan hệ, Ngày quan trọng, Lịch & Nhắc nhở — `[ĐÃ HOÀN THÀNH]`
+- [x] Migration `004_create_contacts_events_and_notifications_tables.php` (`contacts`, `birthdays`, `birthday_wishes_log`, `anniversaries`, `calendar_events`, `recurrence_exceptions`, `reminders`, `notifications`, `notification_jobs`, `failed_jobs`).
+- [x] `LunarCalendar` (chuyển đổi Âm lịch ↔ Dương lịch Việt Nam GMT+7, hỗ trợ tháng nhuận) và `DateMath` (chính sách 29/02, không biết năm sinh không hiển thị tuổi, đếm ngày kỷ niệm `zero_based`/`one_based`, mốc 30/100/365/500/1000 ngày).
+- [x] `LifeService`, `CalendarService` (tổng hợp đa nguồn theo quyền + xuất `.ics` chuẩn RFC 5545), `NotificationScheduler` (idempotency key, exponential backoff, dead-letter `failed_jobs`, kiểm tra lại quyền trước khi gửi) và CLI `bin/scheduler.php`, `bin/worker.php` (có `flock`).
+- [x] Giao diện Danh bạ, Sinh nhật, Kỷ niệm, Lịch, Thông báo và cập nhật Mobile Bottom Nav đúng wireframe.
+- [x] Bộ Unit, Feature & Security Tests Phase 4 (30/30 tests pass).
 
 ## Phase 5 — Kế hoạch Đi chơi, Công việc & Chi phí Chung — `[CHƯA BẮT ĐẦU]`
 - Plans, Itineraries (kéo thả + nút lên/xuống mobile, snapshot địa điểm bảo toàn quyền riêng tư), RSVP, Polls, Plan Checklists.

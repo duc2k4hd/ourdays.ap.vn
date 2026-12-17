@@ -4,6 +4,15 @@
 
 ---
 
+## [0.5.0] - 2026-12-17 — Hoàn tất Phase 4 (Danh bạ, Sinh nhật, Kỷ niệm, Lịch & Notification Scheduler)
+
+### Đã thêm
+- Migration `004_create_contacts_events_and_notifications_tables.php`.
+- `App\Support\LunarCalendar` (chuyển đổi Âm lịch Việt Nam GMT+7 chuẩn xác, hỗ trợ tháng nhuận) và `App\Support\DateMath` (chính sách sinh nhật 29/02, đếm ngày kỷ niệm `zero_based`/`one_based`, cột mốc).
+- `LifeService`, `CalendarService` (tổng hợp đa nguồn tuân thủ quyền + xuất `.ics`), `NotificationScheduler` (idempotency key, exponential backoff, kiểm tra lại quyền trước khi phát thông báo) cùng CLI `bin/scheduler.php` và `bin/worker.php` có khóa chống chạy chồng lấn.
+- Giao diện `/contacts`, `/birthdays`, `/anniversaries`, `/calendar`, `/notifications` và cập nhật Sidebar + Mobile Bottom Nav.
+- Bộ kiểm thử `LunarAndDateMathTest`, `Phase4LifeModulesTest` và `Phase4LifeSecurityTest`.
+
 ## [0.4.0] - 2026-12-17 — Hoàn tất Phase 3 (Module Địa điểm & Media Upload an toàn)
 
 ### Đã thêm

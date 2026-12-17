@@ -26,8 +26,12 @@ use App\Modules\Auth\AuthController;
 use App\Modules\Auth\AuthService;
 use App\Modules\Auth\GoogleOidcClient;
 use App\Modules\Auth\GoogleOidcClientInterface;
+use App\Modules\Calendar\CalendarService;
+use App\Modules\Life\LifeController;
+use App\Modules\Life\LifeService;
 use App\Modules\Media\MediaController;
 use App\Modules\Media\MediaService;
+use App\Modules\Notification\NotificationScheduler;
 use App\Modules\Permission\AuditLogger;
 use App\Modules\Permission\AuthorizationService;
 use App\Modules\Place\ApiPlaceController;
@@ -103,6 +107,9 @@ return static function (string $rootDir, ?Database $overrideDb = null, ?CacheInt
     $container->singleton(MapProviderInterface::class, static fn (): MapProviderInterface => new LeafletMapProvider());
     $container->singleton(PlaceRepository::class, static fn (Container $c): PlaceRepository => new PlaceRepository($c->get(Database::class)));
     $container->singleton(PlaceService::class, static fn (Container $c): PlaceService => new PlaceService($c->get(Database::class), $c->get(PlaceRepository::class), $c->get(AuthorizationService::class), $c->get(ResourceSharingService::class), $c->get(AuditLogger::class)));
+    $container->singleton(LifeService::class, static fn (Container $c): LifeService => new LifeService($c->get(Database::class), $c->get(AuthorizationService::class), $c->get(ResourceSharingService::class), $c->get(AuditLogger::class)));
+    $container->singleton(CalendarService::class, static fn (Container $c): CalendarService => new CalendarService($c->get(Database::class), $c->get(LifeService::class), $c->get(AuthorizationService::class), $c->get(ResourceSharingService::class), $c->get(AuditLogger::class)));
+    $container->singleton(NotificationScheduler::class, static fn (Container $c): NotificationScheduler => new NotificationScheduler($c->get(Database::class), $c->get(AuthorizationService::class), $c->get(UserRepository::class)));
 
     if ($overrideOidc !== null) {
         $container->instance(GoogleOidcClientInterface::class, $overrideOidc);
@@ -131,6 +138,7 @@ return static function (string $rootDir, ?Database $overrideDb = null, ?CacheInt
     $container->bind(MediaController::class, static fn (Container $c): MediaController => new MediaController($c->get(MediaService::class)));
     $container->bind(PlaceController::class, static fn (Container $c): PlaceController => new PlaceController($c->get(PlaceRepository::class), $c->get(PlaceService::class), $c->get(MediaService::class), $c->get(AuthorizationService::class), $c->get(MapProviderInterface::class), $c->get(Session::class), $c->get(View::class), $c->get(Config::class)));
     $container->bind(ApiPlaceController::class, static fn (Container $c): ApiPlaceController => new ApiPlaceController($c->get(PlaceRepository::class), $c->get(PlaceService::class), $c->get(AuthorizationService::class)));
+    $container->bind(LifeController::class, static fn (Container $c): LifeController => new LifeController($c->get(LifeService::class), $c->get(CalendarService::class), $c->get(NotificationScheduler::class), $c->get(Session::class), $c->get(View::class), $c->get(Config::class)));
 
     $router = new Router();
     (require $rootDir . '/routes/web.php')($router);

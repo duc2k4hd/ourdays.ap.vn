@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Core\Router;
 use App\Http\Controllers\HomeController;
 use App\Modules\Auth\AuthController;
+use App\Modules\Life\LifeController;
 use App\Modules\Media\MediaController;
 use App\Modules\Place\PlaceController;
 use App\Modules\User\ProfileController;
@@ -41,6 +42,19 @@ return static function (Router $router): void {
         $r->post('/places/{id}/delete', [PlaceController::class, 'delete']);
         $r->post('/places/{id}/visits', [PlaceController::class, 'addVisit']);
         $r->post('/places/{id}/photos', [PlaceController::class, 'uploadPhoto']);
+
+        // Contacts, Birthdays, Anniversaries, Calendar & Notifications
+        $r->get('/contacts', [LifeController::class, 'contacts']);
+        $r->post('/contacts', [LifeController::class, 'storeContact']);
+        $r->get('/birthdays', [LifeController::class, 'birthdays']);
+        $r->post('/birthdays', [LifeController::class, 'storeBirthday']);
+        $r->get('/anniversaries', [LifeController::class, 'anniversaries']);
+        $r->post('/anniversaries', [LifeController::class, 'storeAnniversary']);
+        $r->get('/calendar', [LifeController::class, 'calendar']);
+        $r->post('/calendar/events', [LifeController::class, 'storeEvent']);
+        $r->get('/calendar/export.ics', [LifeController::class, 'exportIcs']);
+        $r->get('/notifications', [LifeController::class, 'notifications']);
+        $r->post('/notifications/read-all', [LifeController::class, 'markAllNotificationsRead']);
 
         // Workspaces & Sharing
         $r->get('/workspaces', [WorkspaceController::class, 'index']);
