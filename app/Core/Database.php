@@ -39,9 +39,12 @@ final class Database
 
         $host = (string) ($config['host'] ?? '127.0.0.1');
         $port = (int) ($config['port'] ?? 3306);
+        $socket = trim((string) ($config['socket'] ?? ''));
         $database = (string) ($config['database'] ?? '');
         $charset = (string) ($config['charset'] ?? 'utf8mb4');
-        $dsn = "mysql:host={$host};port={$port};dbname={$database};charset={$charset}";
+        $dsn = $socket !== ''
+            ? "mysql:unix_socket={$socket};dbname={$database};charset={$charset}"
+            : "mysql:host={$host};port={$port};dbname={$database};charset={$charset}";
 
         $this->pdo = new PDO(
             $dsn,
