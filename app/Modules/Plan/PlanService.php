@@ -9,6 +9,7 @@ use App\Core\Request;
 use App\Modules\Permission\AuditLogger;
 use App\Modules\Permission\AuthorizationService;
 use App\Modules\Place\PlaceRepository;
+use App\Modules\Place\PlaceService;
 use App\Modules\Workspace\AuthorizationException;
 use App\Modules\Workspace\ResourceSharingService;
 use App\Support\Money;
@@ -17,6 +18,11 @@ use RuntimeException;
 
 final class PlanService
 {
+    public const PLAN_TYPES = [
+        'solo' => 'Đi chơi riêng (Cá nhân)',
+        'group' => 'Đi chơi cả nhóm',
+    ];
+
     public const STATUSES = [
         'idea' => 'Ý tưởng',
         'planning' => 'Đang lên kế hoạch',
@@ -41,8 +47,51 @@ final class PlanService
         private readonly AuthorizationService $authz,
         private readonly ResourceSharingService $sharing,
         private readonly PlaceRepository $places,
-        private readonly AuditLogger $audit
+        private readonly AuditLogger $audit,
+        private readonly ?PlaceService $placeService = null
     ) {
+    }
+
+    /**
+     * Tính số ngày của kế hoạch (hỗ trợ trong ngày, nhiều ngày, 1 tuần, 1 tháng...).
+     *
+     * @param array<string, mixed> $plan
+     */
+    public static function durationDays(array $plan): int
+    {
+        $sd = !empty($plan['start_date']) ? (string) $plan['start_date'] : '';
+        $ed = !empty($plan['end_date']) ? (string) $plan['end_date'] : '';
+        if ($sd === '') {
+            return 1;
+        }
+        if ($ed === '' || $ed < $sd) {
+            return 1;
+        }
+        try {
+            $d1 = new \DateTimeImmutable($sd);
+            $d2 = new \DateTimeImmutable($ed);
+            return max(1, ((int) $d1->diff($d2)->days) + 1);
+        } catch (\Throwable) {
+            return 1;
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $plan
+     */
+    public static function durationLabel(array $plan): string
+    {
+        $days = self::durationDays($plan);
+        if ($days <= 1) {
+            return 'Trong ngày (1 ngày)';
+        }
+        if ($days === 7) {
+            return '1 tuần (7 ngày)';
+        }
+        if ($days >= 28 && $days <= 31) {
+            return "1 tháng ({$days} ngày)";
+        }
+        return "{$days} ngày " . ($days - 1) . ' đêm';
     }
 
     /**
@@ -107,26 +156,53 @@ final class PlanService
 
         $actorId = (int) $actor['id'];
         $title = trim((string) $input['title']);
+        $rawType = (string) ($input['plan_type'] ?? 'solo');
+        $planType = isset(self::PLAN_TYPES[$rawType]) ? $rawType : 'solo';
         $rawStatus = (string) ($input['status'] ?? 'planning');
         $status = isset(self::STATUSES[$rawStatus]) ? $rawStatus : 'planning';
+
+        $startDate = !empty($input['start_date']) ? trim((string) $input['start_date']) : null;
+        $endDate = !empty($input['end_date']) ? trim((string) $input['end_date']) : $startDate;
+        if ($startDate !== null && $endDate !== null && $endDate < $startDate) {
+            throw new RuntimeException('Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.');
+        }
+
+        $startTime = !empty($input['start_time']) ? trim((string) $input['start_time']) : null;
+        if ($startTime !== null && strlen($startTime) === 5) {
+            $startTime .= ':00';
+        }
+        $remindBeforeDays = max(0, min(30, (int) ($input['remind_before_days'] ?? 1)));
+        $remindAtStart = isset($input['remind_at_start']) ? (!empty($input['remind_at_start']) ? 1 : 0) : 1;
+
+        $visibility = $planType === 'solo' ? 'private' : 'workspace';
         $budget = isset($input['budget_amount']) && trim((string) $input['budget_amount']) !== ''
             ? Money::fromMinorUnits(Money::toMinorUnits((string) $input['budget_amount']))
             : null;
         $now = gmdate('Y-m-d H:i:s');
 
-        $pubId = $this->db->transaction(function (Database $db) use ($workspaceId, $actorId, $title, $status, $budget, $input, $now): string {
-            $resourceId = $this->sharing->registerResource($workspaceId, $actorId, 'plan', 'workspace', $title);
+        $rawMemberIds = isset($input['member_user_ids']) && is_array($input['member_user_ids'])
+            ? array_values(array_unique(array_filter(array_map('intval', $input['member_user_ids']), static fn (int $id): bool => $id > 0 && $id !== $actorId)))
+            : [];
+
+        $pubId = $this->db->transaction(function (Database $db) use (
+            $workspaceId, $actorId, $title, $planType, $visibility, $status, $startDate, $startTime, $endDate, $remindBeforeDays, $remindAtStart, $budget, $input, $rawMemberIds, $now
+        ): string {
+            $resourceId = $this->sharing->registerResource($workspaceId, $actorId, 'plan', $visibility, $title);
             $db->execute(
-                'INSERT INTO plans (resource_id, workspace_id, title, normalized_title, description, start_date, end_date, organizer_id, budget_amount, currency, transport_notes, status, version, created_by, created_at, updated_at)
-                 VALUES (:rid, :wid, :title, :ntitle, :desc, :sd, :ed, :org, :bud, :curr, :trans, :st, 1, :uid, :c, :u)',
+                'INSERT INTO plans (resource_id, workspace_id, plan_type, title, normalized_title, description, start_date, start_time, end_date, remind_before_days, remind_at_start, organizer_id, budget_amount, currency, transport_notes, status, version, created_by, created_at, updated_at)
+                 VALUES (:rid, :wid, :ptype, :title, :ntitle, :desc, :sd, :st_time, :ed, :rbd, :ras, :org, :bud, :curr, :trans, :st, 1, :uid, :c, :u)',
                 [
                     'rid' => $resourceId,
                     'wid' => $workspaceId,
+                    'ptype' => $planType,
                     'title' => $title,
                     'ntitle' => Str::normalizeVietnamese($title),
                     'desc' => !empty($input['description']) ? trim((string) $input['description']) : null,
-                    'sd' => !empty($input['start_date']) ? (string) $input['start_date'] : null,
-                    'ed' => !empty($input['end_date']) ? (string) $input['end_date'] : null,
+                    'sd' => $startDate,
+                    'st_time' => $startTime,
+                    'ed' => $endDate,
+                    'rbd' => $remindBeforeDays,
+                    'ras' => $remindAtStart,
                     'org' => $actorId,
                     'bud' => $budget,
                     'curr' => 'VND',
@@ -145,23 +221,82 @@ final class PlanService
                 ['pid' => $planId, 'uid' => $actorId, 'st' => 'accepted', 'now' => $now]
             );
 
+            // Nếu là kế hoạch nhóm: thêm các thành viên được chọn (thuộc cùng workspace)
+            if ($planType === 'group' && $rawMemberIds !== []) {
+                foreach ($rawMemberIds as $mid) {
+                    $inWs = $db->fetchOne(
+                        "SELECT id FROM workspace_members WHERE workspace_id = :wid AND user_id = :uid AND status = 'active' LIMIT 1",
+                        ['wid' => $workspaceId, 'uid' => $mid]
+                    );
+                    if ($inWs !== null) {
+                        $db->execute(
+                            'INSERT INTO plan_members (plan_id, user_id, rsvp_status, responded_at) VALUES (:pid, :uid, :st, NULL)',
+                            ['pid' => $planId, 'uid' => $mid, 'st' => 'invited']
+                        );
+                    }
+                }
+            }
+
             $resRow = $db->fetchOne('SELECT public_id FROM resources WHERE id = :id', ['id' => $resourceId]);
             return (string) ($resRow['public_id'] ?? '');
         });
 
-        $this->audit->log($actorId, 'plan.created', 'plan', null, $workspaceId, 'success', $request, ['title' => $title]);
+        $this->audit->log($actorId, 'plan.created', 'plan', null, $workspaceId, 'success', $request, [
+            'title' => $title,
+            'plan_type' => $planType,
+            'members_count' => count($rawMemberIds) + 1,
+        ]);
         return (array) $this->findByPublicId($pubId);
     }
 
     /**
-     * Thêm mục lịch trình. Nếu gắn địa điểm đã lưu, chỉ lưu snapshot giới hạn (tên/địa chỉ/tọa độ),
-     * tuyệt đối KHÔNG cấp quyền xem ghi chú riêng tư hay dữ liệu gốc của địa điểm cho thành viên kế hoạch.
+     * Thêm thành viên (thuộc không gian chia sẻ hoặc đã có tài khoản) vào kế hoạch nhóm.
+     *
+     * @param array<string, mixed> $actor
+     * @param array<string, mixed> $plan
+     */
+    public function addMember(array $actor, array $plan, int $targetUserId): void
+    {
+        if (!$this->authz->canResource($actor, (int) $plan['resource_id'], 'update')) {
+            throw new AuthorizationException('Bạn không có quyền thêm thành viên vào kế hoạch này.');
+        }
+
+        $workspaceId = (int) $plan['workspace_id'];
+        $inWs = $this->db->fetchOne(
+            "SELECT id FROM workspace_members WHERE workspace_id = :wid AND user_id = :uid AND status = 'active' LIMIT 1",
+            ['wid' => $workspaceId, 'uid' => $targetUserId]
+        );
+        if ($inWs === null) {
+            throw new RuntimeException('Thành viên phải đang hoạt động trong cùng không gian chia sẻ.');
+        }
+
+        $planId = (int) $plan['id'];
+        $exists = $this->db->fetchOne('SELECT id FROM plan_members WHERE plan_id = :pid AND user_id = :uid', ['pid' => $planId, 'uid' => $targetUserId]);
+        if ($exists === null) {
+            $this->db->execute(
+                'INSERT INTO plan_members (plan_id, user_id, rsvp_status, responded_at) VALUES (:pid, :uid, :st, NULL)',
+                ['pid' => $planId, 'uid' => $targetUserId, 'st' => 'invited']
+            );
+        }
+
+        // Nếu kế hoạch trước đó là solo, tự chuyển sang group + workspace visibility
+        if (($plan['plan_type'] ?? 'solo') !== 'group') {
+            $this->db->execute("UPDATE plans SET plan_type = 'group', updated_at = :now WHERE id = :id", ['now' => gmdate('Y-m-d H:i:s'), 'id' => $planId]);
+            $this->db->execute("UPDATE resources SET visibility = 'workspace', updated_at = :now WHERE id = :rid", ['now' => gmdate('Y-m-d H:i:s'), 'rid' => (int) $plan['resource_id']]);
+        }
+    }
+
+    /**
+     * Thêm mục lịch trình. Hỗ trợ:
+     *  - Chọn địa điểm có sẵn (place_public_id)
+     *  - Thêm địa điểm mới hoàn toàn (place_mode = 'new') -> tự tạo địa điểm đủ dữ liệu trong hệ thống (bảng places) rồi gắn vào lịch trình
+     *  - Hoạt động tự do (không gắn địa điểm)
      *
      * @param array<string, mixed> $actor
      * @param array<string, mixed> $plan
      * @param array<string, mixed> $input
      */
-    public function addItineraryItem(array $actor, array $plan, array $input): int
+    public function addItineraryItem(array $actor, array $plan, array $input, ?Request $request = null): int
     {
         if (!$this->authz->canResource($actor, (int) $plan['resource_id'], 'update')) {
             throw new AuthorizationException('Bạn không có quyền chỉnh sửa lịch trình kế hoạch này.');
@@ -170,8 +305,41 @@ final class PlanService
         $placeId = null;
         $snapshotJson = null;
         $title = trim((string) ($input['title'] ?? ''));
+        $placeMode = (string) ($input['place_mode'] ?? 'existing');
 
-        if (!empty($input['place_public_id']) && is_string($input['place_public_id'])) {
+        if ($placeMode === 'new' && !empty($input['new_place_name'])) {
+            if ($this->placeService === null) {
+                throw new RuntimeException('Dịch vụ tạo địa điểm chưa sẵn sàng.');
+            }
+            $newPlaceData = [
+                'name' => trim((string) $input['new_place_name']),
+                'primary_category_id' => !empty($input['new_place_category_id']) ? (int) $input['new_place_category_id'] : null,
+                'province_region_id' => !empty($input['new_place_province_id']) ? (int) $input['new_place_province_id'] : null,
+                'area_region_id' => !empty($input['new_place_area_id']) ? (int) $input['new_place_area_id'] : null,
+                'address_detail' => !empty($input['new_place_address']) ? trim((string) $input['new_place_address']) : null,
+                'latitude' => !empty($input['new_place_latitude']) ? trim((string) $input['new_place_latitude']) : null,
+                'longitude' => !empty($input['new_place_longitude']) ? trim((string) $input['new_place_longitude']) : null,
+                'google_maps_url' => !empty($input['new_place_google_maps_url']) ? trim((string) $input['new_place_google_maps_url']) : null,
+                'phone' => !empty($input['new_place_phone']) ? trim((string) $input['new_place_phone']) : null,
+                'price_range' => !empty($input['new_place_price_range']) ? (string) $input['new_place_price_range'] : null,
+                'short_description' => !empty($input['new_place_short_description']) ? trim((string) $input['new_place_short_description']) : null,
+                'detailed_notes' => !empty($input['new_place_notes']) ? trim((string) $input['new_place_notes']) : null,
+                'visit_status' => 'planned',
+                'business_status' => 'open',
+                'visibility' => ($plan['plan_type'] ?? 'solo') === 'group' ? 'workspace' : 'private',
+            ];
+            $createdPlace = $this->placeService->create($actor, (int) $plan['workspace_id'], $newPlaceData, $request);
+            $placeId = (int) $createdPlace['id'];
+            if ($title === '') {
+                $title = (string) $createdPlace['name'];
+            }
+            $snapshotJson = (string) json_encode([
+                'name' => $createdPlace['name'],
+                'address_detail' => $createdPlace['address_detail'] ?? null,
+                'latitude' => $createdPlace['latitude'] ?? null,
+                'longitude' => $createdPlace['longitude'] ?? null,
+            ], JSON_UNESCAPED_UNICODE);
+        } elseif (!empty($input['place_public_id']) && is_string($input['place_public_id'])) {
             $place = $this->places->findByPublicId($input['place_public_id'], (int) $actor['id']);
             if ($place === null || !$this->authz->canResource($actor, (int) $place['resource_id'], 'view')) {
                 throw new AuthorizationException('Bạn không có quyền tham chiếu địa điểm này.');
@@ -190,17 +358,26 @@ final class PlanService
         }
 
         if ($title === '') {
-            throw new RuntimeException('Tiêu đề mốc lịch trình không được để trống.');
+            throw new RuntimeException('Tiêu đề mốc lịch trình hoặc tên địa điểm không được để trống.');
         }
 
         $planId = (int) $plan['id'];
-        $dayNum = max(1, (int) ($input['day_number'] ?? 1));
+        $dayNum = max(1, min(365, (int) ($input['day_number'] ?? 1)));
         $maxSort = $this->db->fetchOne('SELECT MAX(sort_order) AS m FROM plan_itinerary_items WHERE plan_id = :pid AND day_number = :d', ['pid' => $planId, 'd' => $dayNum]);
         $nextOrder = ((int) ($maxSort['m'] ?? 0)) + 1;
 
         $cost = isset($input['estimated_cost']) && trim((string) $input['estimated_cost']) !== ''
             ? Money::fromMinorUnits(Money::toMinorUnits((string) $input['estimated_cost']))
             : null;
+
+        $startTime = !empty($input['start_time']) ? trim((string) $input['start_time']) : null;
+        if ($startTime !== null && strlen($startTime) === 5) {
+            $startTime .= ':00';
+        }
+        $endTime = !empty($input['end_time']) ? trim((string) $input['end_time']) : null;
+        if ($endTime !== null && strlen($endTime) === 5) {
+            $endTime .= ':00';
+        }
 
         $this->db->execute(
             'INSERT INTO plan_itinerary_items (plan_id, day_number, title, place_id, place_snapshot_json, start_time, end_time, estimated_cost, notes, sort_order, created_at)
@@ -211,8 +388,8 @@ final class PlanService
                 'title' => $title,
                 'plid' => $placeId,
                 'snap' => $snapshotJson,
-                'st' => !empty($input['start_time']) ? (string) $input['start_time'] : null,
-                'et' => !empty($input['end_time']) ? (string) $input['end_time'] : null,
+                'st' => $startTime,
+                'et' => $endTime,
                 'cost' => $cost,
                 'notes' => !empty($input['notes']) ? trim((string) $input['notes']) : null,
                 'ord' => $nextOrder,
@@ -324,7 +501,12 @@ final class PlanService
     public function getPlanDetails(int $planId): array
     {
         $itinerary = $this->db->fetchAll(
-            'SELECT * FROM plan_itinerary_items WHERE plan_id = :pid ORDER BY day_number ASC, sort_order ASC, id ASC',
+            'SELECT pi.*, pr.public_id AS place_public_id
+             FROM plan_itinerary_items pi
+             LEFT JOIN places pl ON pl.id = pi.place_id AND pl.deleted_at IS NULL
+             LEFT JOIN resources pr ON pr.id = pl.resource_id AND pr.deleted_at IS NULL
+             WHERE pi.plan_id = :pid
+             ORDER BY pi.day_number ASC, COALESCE(pi.start_time, \'23:59:59\') ASC, pi.sort_order ASC, pi.id ASC',
             ['pid' => $planId]
         );
         $checklists = $this->db->fetchAll(
@@ -332,7 +514,7 @@ final class PlanService
             ['pid' => $planId]
         );
         $members = $this->db->fetchAll(
-            'SELECT pm.*, u.display_name FROM plan_members pm INNER JOIN users u ON u.id = pm.user_id WHERE pm.plan_id = :pid ORDER BY pm.id ASC',
+            'SELECT pm.*, u.display_name, u.email FROM plan_members pm INNER JOIN users u ON u.id = pm.user_id WHERE pm.plan_id = :pid ORDER BY pm.id ASC',
             ['pid' => $planId]
         );
         $polls = $this->db->fetchAll('SELECT * FROM polls WHERE plan_id = :pid ORDER BY id DESC', ['pid' => $planId]);

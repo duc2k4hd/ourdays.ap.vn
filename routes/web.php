@@ -98,6 +98,7 @@ return static function (Router $router): void {
         $r->post('/plans', [PlanningController::class, 'storePlan']);
         $r->get('/plans/{id}', [PlanningController::class, 'showPlan']);
         $r->post('/plans/{id}/itinerary', [PlanningController::class, 'addItinerary']);
+        $r->post('/plans/{id}/members', [PlanningController::class, 'addMember']);
         $r->post('/plans/{id}/rsvp', [PlanningController::class, 'updateRsvp']);
         $r->get('/tasks', [PlanningController::class, 'tasks']);
         $r->post('/tasks', [PlanningController::class, 'storeTask']);

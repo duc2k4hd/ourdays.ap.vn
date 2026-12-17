@@ -175,7 +175,8 @@ final class PlaceController
 
         try {
             $created = $this->service->create($user, $workspaceId, $validator->validated(), $request);
-            $this->session->flash('success', 'Đã lưu địa điểm mới.');
+            $mediaMsg = $this->handleUploadedPlaceMedia($user, (int) $created['workspace_id'], (int) $created['id'], (int) $created['resource_id'], null, $request);
+            $this->session->flash('success', 'Đã lưu địa điểm mới.' . ($mediaMsg !== '' ? ' ' . $mediaMsg : ''));
             return Response::redirect('/places/' . $created['public_id']);
         } catch (Throwable $e) {
             $this->session->flash('error', $e->getMessage());
@@ -299,7 +300,15 @@ final class PlaceController
 
         try {
             $this->service->update($user, $place, $validator->validated(), $request);
-            $this->session->flash('success', 'Đã cập nhật địa điểm.');
+            $mediaMsg = $this->handleUploadedPlaceMedia(
+                $user,
+                (int) $place['workspace_id'],
+                (int) $place['id'],
+                (int) $place['resource_id'],
+                !empty($place['cover_media_id']) ? (int) $place['cover_media_id'] : null,
+                $request
+            );
+            $this->session->flash('success', 'Đã cập nhật địa điểm.' . ($mediaMsg !== '' ? ' ' . $mediaMsg : ''));
             return Response::redirect('/places/' . $place['public_id']);
         } catch (Throwable $e) {
             $this->session->flash('error', $e->getMessage());
@@ -366,21 +375,81 @@ final class PlaceController
         }
 
         $files = $request->files();
-        if (empty($files['photo']) || !is_array($files['photo'])) {
-            $this->session->flash('error', 'Vui lòng chọn tệp ảnh để tải lên.');
+        $fileBag = $files['media'] ?? $files['photo'] ?? null;
+        if (!is_array($fileBag)) {
+            $this->session->flash('error', 'Vui lòng chọn ít nhất một ảnh hoặc video để tải lên.');
             return Response::redirect('/places/' . $place['public_id']);
         }
 
         try {
-            $uploaded = $this->media->uploadImageForResource($user, (int) $place['workspace_id'], (int) $place['resource_id'], $files['photo'], 'gallery', $request);
-            if (empty($place['cover_media_id'])) {
-                $this->service->setCoverMedia((int) $place['id'], (int) $uploaded['id']);
+            $res = $this->media->uploadMultipleForResource(
+                $user,
+                (int) $place['workspace_id'],
+                (int) $place['resource_id'],
+                $fileBag,
+                'gallery',
+                $request
+            );
+
+            $uploadedCount = count($res['uploaded']);
+            if ($uploadedCount > 0 && empty($place['cover_media_id'])) {
+                foreach ($res['uploaded'] as $item) {
+                    if (empty($item['is_video'])) {
+                        $this->service->setCoverMedia((int) $place['id'], (int) $item['id']);
+                        break;
+                    }
+                }
             }
-            $this->session->flash('success', 'Đã tải ảnh lên an toàn (đã loại bỏ thông tin GPS/EXIF).');
+
+            if ($uploadedCount > 0 && $res['errors'] === []) {
+                $this->session->flash('success', "Đã tải lên {$uploadedCount} ảnh/video an toàn.");
+            } elseif ($uploadedCount > 0) {
+                $this->session->flash('success', "Đã tải lên {$uploadedCount} tệp. Một số tệp lỗi: " . implode('; ', $res['errors']));
+            } else {
+                $this->session->flash('error', $res['errors'] !== [] ? implode('; ', $res['errors']) : 'Không có tệp hợp lệ nào được tải lên.');
+            }
         } catch (Throwable $e) {
             $this->session->flash('error', $e->getMessage());
         }
 
         return Response::redirect('/places/' . $place['public_id']);
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     */
+    private function handleUploadedPlaceMedia(
+        array $user,
+        int $workspaceId,
+        int $placeId,
+        int $resourceId,
+        ?int $currentCoverId,
+        Request $request
+    ): string {
+        $files = $request->files();
+        $fileBag = $files['media'] ?? $files['photo'] ?? null;
+        if (!is_array($fileBag)) {
+            return '';
+        }
+
+        $res = $this->media->uploadMultipleForResource($user, $workspaceId, $resourceId, $fileBag, 'gallery', $request);
+        $uploadedCount = count($res['uploaded']);
+        if ($uploadedCount > 0 && $currentCoverId === null) {
+            foreach ($res['uploaded'] as $item) {
+                if (empty($item['is_video'])) {
+                    $this->service->setCoverMedia($placeId, (int) $item['id']);
+                    break;
+                }
+            }
+        }
+
+        if ($uploadedCount === 0 && $res['errors'] === []) {
+            return '';
+        }
+        $msg = $uploadedCount > 0 ? "Đã đính kèm {$uploadedCount} ảnh/video." : '';
+        if ($res['errors'] !== []) {
+            $msg .= ' Lỗi tệp: ' . implode('; ', $res['errors']);
+        }
+        return trim($msg);
     }
 }

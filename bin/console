@@ -11,6 +11,7 @@ use App\Modules\Automation\AutomationService;
 use App\Modules\Email\DigestService;
 use App\Modules\Email\EmailQueueService;
 use App\Modules\Notification\NotificationScheduler;
+use App\Modules\Plan\PlanNotificationScheduler;
 use App\Modules\Reminder\SmartReminderService;
 
 $command = $argv[1] ?? 'help';
@@ -39,8 +40,9 @@ switch ($command) {
             $n1 = $c->get(NotificationScheduler::class)->enqueueDueReminders();
             $n2 = $c->get(SmartReminderService::class)->processDueReminders();
             $n3 = $c->get(AutomationService::class)->processOutbox();
-            $logRun($c->get(Database::class), 'scheduler:run', $n1 + $n2 + $n3);
-            echo "[OK] scheduler:run notif_reminders={$n1} smart_reminders={$n2} outbox={$n3}\n";
+            $n4 = $c->get(PlanNotificationScheduler::class)->enqueueDuePlanEmails();
+            $logRun($c->get(Database::class), 'scheduler:run', $n1 + $n2 + $n3 + $n4);
+            echo "[OK] scheduler:run notif_reminders={$n1} smart_reminders={$n2} outbox={$n3} plan_emails={$n4}\n";
         } finally {
             flock($lock, LOCK_UN);
             fclose($lock);

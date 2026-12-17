@@ -18,7 +18,7 @@ $actionUrl = $isEdit ? '/places/' . $place['public_id'] : '/places';
     <a class="btn" href="<?= $isEdit ? '/places/' . $view->ea($place['public_id']) : '/places' ?>">Quay lại</a>
 </div>
 
-<form method="POST" action="<?= $view->ea($actionUrl) ?>" class="form-stack">
+<form method="POST" action="<?= $view->ea($actionUrl) ?>" enctype="multipart/form-data" class="form-stack">
     <input type="hidden" name="_csrf" value="<?= $view->ea($csrfToken ?? '') ?>">
     <?php if ($isEdit): ?>
         <input type="hidden" name="version" value="<?= (int) $place['version'] ?>">
@@ -124,6 +124,12 @@ $actionUrl = $isEdit ? '/places/' . $place['public_id'] : '/places';
     <div class="form-group">
         <label class="form-label" for="detailed_notes">Ghi chú chi tiết</label>
         <textarea class="form-input" id="detailed_notes" name="detailed_notes" rows="4" maxlength="5000"><?= $view->e($place['detailed_notes'] ?? '') ?></textarea>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label" for="place_media">Ảnh & Video địa điểm (chọn nhiều tệp cùng lúc)</label>
+        <input class="form-input" id="place_media" name="media[]" type="file" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime">
+        <div class="form-hint">Hỗ trợ nhiều ảnh (JPG, PNG, WebP ≤ 10MB) và video (MP4, WebM, MOV ≤ 50MB). Ảnh được tự động xóa EXIF/GPS.</div>
     </div>
 
     <div style="display:flex;gap:10px;">

@@ -20,6 +20,7 @@ use App\Modules\Automation\AutomationService;
 use App\Modules\Email\DigestService;
 use App\Modules\Email\EmailQueueService;
 use App\Modules\Notification\NotificationScheduler;
+use App\Modules\Plan\PlanNotificationScheduler;
 use App\Modules\Reminder\SmartReminderService;
 use Psr\Log\LoggerInterface;
 
@@ -70,6 +71,7 @@ try {
     // 1. Tác vụ chạy mỗi phút
     $runStep('notif_enqueue', static fn (): int => $c->get(NotificationScheduler::class)->enqueueDueReminders());
     $runStep('smart_reminders', static fn (): int => $c->get(SmartReminderService::class)->processDueReminders());
+    $runStep('plan_reminders', static fn (): int => $c->get(PlanNotificationScheduler::class)->enqueueDuePlanEmails());
     $runStep('automations', static fn (): int => $c->get(AutomationService::class)->processOutbox());
     $runStep('notif_send', static fn (): int => array_sum($c->get(NotificationScheduler::class)->processPendingJobs()));
     $runStep('email_work', static fn (): int => array_sum($c->get(EmailQueueService::class)->processBatch(50)));

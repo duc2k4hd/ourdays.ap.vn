@@ -70,13 +70,22 @@
 <?php endif; ?>
 
 <section style="margin-bottom:28px;">
-    <h2 class="section-heading">Hình ảnh riêng tư (<?= count($mediaList) ?>)</h2>
+    <h2 class="section-heading">Ảnh & Video riêng tư (<?= count($mediaList) ?>)</h2>
     <?php if ($mediaList !== []): ?>
         <div class="media-grid" style="margin-bottom:16px;">
             <?php foreach ($mediaList as $m): ?>
-                <a href="/media/<?= $view->ea($m['public_id']) ?>" target="_blank" rel="noopener" class="media-tile">
-                    <img src="/media/<?= $view->ea($m['public_id']) ?>?size=thumb" alt="<?= $view->ea($m['original_name']) ?>" loading="lazy">
-                </a>
+                <?php $isVideo = str_starts_with((string) ($m['mime_type'] ?? ''), 'video/'); ?>
+                <?php if ($isVideo): ?>
+                    <div class="media-tile" style="padding:0;overflow:hidden;background:#0f172a;">
+                        <video controls preload="metadata" style="width:100%;height:100%;object-fit:cover;display:block;">
+                            <source src="/media/<?= $view->ea($m['public_id']) ?>" type="<?= $view->ea($m['mime_type']) ?>">
+                        </video>
+                    </div>
+                <?php else: ?>
+                    <a href="/media/<?= $view->ea($m['public_id']) ?>" target="_blank" rel="noopener" class="media-tile">
+                        <img src="/media/<?= $view->ea($m['public_id']) ?>?size=thumb" alt="<?= $view->ea($m['original_name']) ?>" loading="lazy">
+                    </a>
+                <?php endif; ?>
             <?php endforeach; ?>
         </div>
     <?php endif; ?>
@@ -84,9 +93,10 @@
     <?php if (!empty($canUpdate)): ?>
         <form method="POST" action="/places/<?= $view->ea($place['public_id']) ?>/photos" enctype="multipart/form-data" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
             <input type="hidden" name="_csrf" value="<?= $view->ea($csrfToken ?? '') ?>">
-            <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required>
-            <button type="submit" class="btn">Tải ảnh lên</button>
+            <input type="file" name="media[]" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" required>
+            <button type="submit" class="btn">Tải nhiều ảnh / video</button>
         </form>
+        <div class="form-hint" style="margin-top:6px;">Có thể chọn nhiều ảnh (JPG/PNG/WebP ≤ 10MB) và video (MP4/WebM/MOV ≤ 50MB) cùng lúc.</div>
     <?php endif; ?>
 </section>
 

@@ -119,7 +119,7 @@ final class EmailSettingsService
     }
 
     /**
-     * Gửi email thử nghiệm từ trang Admin (mặc định gửi tới default_notification_email đã cấu hình).
+     * Đưa email thử nghiệm vào hàng đợi (email_jobs) để Cron gửi bất đồng bộ — tránh block/sập web server.
      *
      * @param array<string, mixed> $admin
      * @return array{ok: bool, message: string}
@@ -127,36 +127,62 @@ final class EmailSettingsService
     public function sendTestEmail(array $admin, ?string $targetEmail = null, ?Request $request = null): array
     {
         $settings = $this->getRawSettings();
-        $to = trim((string) ($targetEmail ?: $settings['default_notification_email'] ?: ''));
+        $to = strtolower(trim((string) ($targetEmail ?: $settings['default_notification_email'] ?: '')));
         if (filter_var($to, FILTER_VALIDATE_EMAIL) === false) {
             return ['ok' => false, 'message' => 'Email nhận thử nghiệm không hợp lệ.'];
         }
 
-        $rendered = $this->templates->render('test_email', [
-            'event.date' => gmdate('Y-m-d H:i:s'),
-            'action.url' => (string) $this->config->get('app.url', 'https://ourdays.ap.vn') . '/admin/settings/email',
-        ]);
+        $tpl = $this->templates->findByKey('test_email');
+        if ($tpl === null) {
+            return ['ok' => false, 'message' => 'Không tìm thấy mẫu email test_email.'];
+        }
 
-        $res = $this->provider->send($settings, $to, $rendered['subject'], $rendered['html'], $rendered['text']);
         $now = gmdate('Y-m-d H:i:s');
+        $publicId = \App\Support\Ulid::generate();
+        $vars = [
+            'event.date' => $now,
+            'action.url' => (string) $this->config->get('app.url', 'https://ourdays.ap.vn') . '/admin/settings/email',
+        ];
 
         $this->db->execute(
-            'UPDATE email_settings SET last_test_status = :st, last_test_message = :msg, last_success_at = CASE WHEN :ok = 1 THEN :now ELSE last_success_at END, updated_at = :now2 WHERE id = :id',
+            "INSERT INTO email_jobs (
+                public_id, idempotency_key, module, category, recipient_user_id, recipient_email,
+                template_key, subject, variables_json, priority, status, attempts, max_attempts,
+                scheduled_at, created_at, updated_at
+             ) VALUES (
+                :pub, :ikey, 'system', 'system', :uid, :email,
+                'test_email', :subj, :vars, 1, 'pending', 0, :max_att,
+                :sched, :c, :u
+             )",
             [
-                'st' => $res['accepted'] ? 'success' : 'failed',
-                'msg' => mb_substr((string) ($res['accepted'] ? 'Gửi email thử nghiệm thành công' : ($res['error_message'] ?? 'Lỗi gửi email')), 0, 255, 'UTF-8'),
-                'ok' => $res['accepted'] ? 1 : 0,
+                'pub' => $publicId,
+                'ikey' => 'test_email:' . $publicId,
+                'uid' => (int) $admin['id'],
+                'email' => $to,
+                'subj' => (string) $tpl['subject'],
+                'vars' => (string) json_encode($vars, JSON_UNESCAPED_UNICODE),
+                'max_att' => max(1, (int) ($settings['max_retries'] ?? 3)),
+                'sched' => $now,
+                'c' => $now,
+                'u' => $now,
+            ]
+        );
+
+        $this->db->execute(
+            'UPDATE email_settings SET last_test_status = :st, last_test_message = :msg, updated_at = :now WHERE id = :id',
+            [
+                'st' => 'queued',
+                'msg' => "Đã đưa email thử nghiệm tới {$to} vào hàng đợi Cron ({$publicId})",
                 'now' => $now,
-                'now2' => $now,
                 'id' => (int) ($settings['id'] ?? 1),
             ]
         );
 
-        $this->audit->log((int) $admin['id'], 'admin.email_test_sent', 'email_settings', (int) ($settings['id'] ?? 1), null, $res['accepted'] ? 'success' : 'failed', $request);
+        $this->audit->log((int) $admin['id'], 'admin.email_test_queued', 'email_settings', (int) ($settings['id'] ?? 1), null, 'success', $request);
 
         return [
-            'ok' => $res['accepted'],
-            'message' => $res['accepted'] ? "Đã gửi email thử nghiệm tới {$to}." : ('Thất bại: ' . ($res['error_message'] ?? 'Lỗi không xác định')),
+            'ok' => true,
+            'message' => "Đã đưa email thử nghiệm tới {$to} vào hàng đợi. Cron sẽ gửi trong vòng 1 phút.",
         ];
     }
 
