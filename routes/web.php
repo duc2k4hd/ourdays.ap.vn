@@ -126,6 +126,9 @@ return static function (Router $router): void {
         $r->post('/share/resource/{id}/users/{userId}/revoke', [ShareController::class, 'revokeUser']);
         $r->get('/notes', [ContentController::class, 'notes']);
         $r->post('/notes', [ContentController::class, 'storeNote']);
+        $r->post('/notes/upload-image', [ContentController::class, 'uploadNoteImage']);
+        $r->get('/notes/{id}', [ContentController::class, 'showNote']);
+        $r->post('/notes/{id}', [ContentController::class, 'updateNote']);
         $r->get('/wishlists', [ContentController::class, 'wishlists']);
         $r->post('/wishlists', [ContentController::class, 'storeWishlist']);
         $r->post('/wishlists/{id}/convert-to-plan', [ContentController::class, 'convertWishlist']);

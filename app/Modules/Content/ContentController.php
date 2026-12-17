@@ -173,7 +173,7 @@ final class ContentController
         $user = (array) $request->attribute('auth_user');
         $v = Validator::make($request->allInput(), [
             'title' => ['required', 'string', 'min:1', 'max:180'],
-            'content_markdown' => ['nullable', 'string', 'max:20000'],
+            'content_markdown' => ['nullable', 'string', 'max:100000'],
             'folder_name' => ['nullable', 'string', 'max:80'],
         ]);
         if ($v->fails()) {
@@ -181,12 +181,105 @@ final class ContentController
             return Response::redirect('/notes');
         }
         try {
-            $this->content->createNote($user, $this->targetWorkspaceId($request), $v->validated(), $request);
-            $this->session->flash('success', 'Đã lưu ghi chú Markdown an toàn.');
+            $data = $v->validated();
+            $data['content_markdown'] = \App\Support\SafeRichHtml::sanitize((string) ($data['content_markdown'] ?? ''));
+            $created = $this->content->createNote($user, $this->targetWorkspaceId($request), $data, $request);
+            $this->session->flash('success', 'Đã lưu ghi chú mới.');
+            return Response::redirect('/notes/' . $created['public_id']);
         } catch (Throwable $e) {
             $this->session->flash('error', $e->getMessage());
         }
         return Response::redirect('/notes');
+    }
+
+    public function showNote(Request $request, array $params): Response
+    {
+        $user = (array) $request->attribute('auth_user');
+        $note = $this->content->findNoteByPublicId((string) ($params['id'] ?? ''));
+        if ($note === null || ($this->authz !== null && !$this->authz->canResource($user, (int) $note['resource_id'], 'view'))) {
+            return Response::html($this->view->render('errors/error', [
+                'status' => 404,
+                'title' => 'Không tìm thấy ghi chú',
+                'message' => 'Ghi chú không tồn tại hoặc bạn không có quyền xem.',
+                'requestId' => (string) ($request->attribute('request_id') ?? ''),
+            ]), 404);
+        }
+
+        $html = $this->view->render('pages/notes/show', [
+            'pageTitle' => (string) $note['title'],
+            'activeNav' => 'notes',
+            'breadcrumbs' => [
+                ['label' => 'Ghi chú', 'url' => '/notes'],
+                ['label' => (string) $note['title'], 'url' => null],
+            ],
+            'note' => $note,
+            'canUpdate' => $this->authz !== null && $this->authz->canResource($user, (int) $note['resource_id'], 'update'),
+            'appName' => (string) $this->config->get('app.name', 'My Space'),
+        ], 'layouts/app');
+        return Response::html($html);
+    }
+
+    public function updateNote(Request $request, array $params): Response
+    {
+        $user = (array) $request->attribute('auth_user');
+        $pubId = (string) ($params['id'] ?? '');
+        $v = Validator::make($request->allInput(), [
+            'title' => ['required', 'string', 'min:1', 'max:180'],
+            'content_markdown' => ['nullable', 'string', 'max:100000'],
+            'version' => ['required', 'int'],
+        ]);
+        if ($v->fails()) {
+            $this->session->flash('error', 'Tiêu đề ghi chú không hợp lệ.');
+            return Response::redirect('/notes/' . $pubId);
+        }
+
+        try {
+            $data = $v->validated();
+            $cleanHtml = \App\Support\SafeRichHtml::sanitize((string) ($data['content_markdown'] ?? ''));
+            $newVer = $this->content->updateNote($user, $pubId, (string) $data['title'], $cleanHtml, (int) $data['version'], $request);
+            $this->session->flash('success', "Đã lưu ghi chú (phiên bản v{$newVer}).");
+        } catch (Throwable $e) {
+            $this->session->flash('error', $e->getMessage());
+        }
+        return Response::redirect('/notes/' . $pubId);
+    }
+
+    public function uploadNoteImage(Request $request): Response
+    {
+        $user = (array) $request->attribute('auth_user');
+        $reqId = (string) ($request->attribute('request_id') ?? '');
+        $files = $request->files();
+        $file = $files['image'] ?? null;
+
+        if (!is_array($file) || $this->media === null) {
+            return Response::api(false, 'Vui lòng chọn tệp ảnh hợp lệ.', status: 422, requestId: $reqId);
+        }
+
+        try {
+            $wsId = $this->targetWorkspaceId($request);
+            $notePubId = trim((string) $request->input('note_public_id', ''));
+            $resourceId = 0;
+
+            if ($notePubId !== '') {
+                $note = $this->content->findNoteByPublicId($notePubId);
+                if ($note !== null) {
+                    $resourceId = (int) $note['resource_id'];
+                    $wsId = (int) $note['workspace_id'];
+                }
+            }
+            if ($resourceId <= 0) {
+                $resourceId = $this->content->registerNoteInlineMediaResource($user, $wsId);
+            }
+
+            $uploaded = $this->media->uploadImageForResource($user, $wsId, $resourceId, $file, 'inline', $request);
+            return Response::api(true, 'Đã tải ảnh lên.', data: [
+                'public_id' => $uploaded['public_id'],
+                'url' => '/media/' . $uploaded['public_id'],
+                'thumb_url' => '/media/' . $uploaded['public_id'] . '?size=thumb',
+            ], requestId: $reqId);
+        } catch (Throwable $e) {
+            return Response::api(false, $e->getMessage(), status: 422, requestId: $reqId);
+        }
     }
 
     public function wishlists(Request $request): Response

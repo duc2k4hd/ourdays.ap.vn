@@ -197,6 +197,35 @@ final class ContentService
     }
 
     /**
+     * @return array<string, mixed>|null
+     */
+    public function findNoteByPublicId(string $publicId): ?array
+    {
+        return $this->db->fetchOne(
+            'SELECT n.*, r.public_id, r.owner_id, r.visibility, w.name AS workspace_name
+             FROM notes n
+             INNER JOIN resources r ON r.id = n.resource_id
+             INNER JOIN workspaces w ON w.id = n.workspace_id
+             WHERE r.public_id = :pub AND n.deleted_at IS NULL AND r.deleted_at IS NULL
+             LIMIT 1',
+            ['pub' => $publicId]
+        );
+    }
+
+    /**
+     * Tạo một resource ẩn cho ảnh chèn trong ghi chú để kiểm soát quyền xem theo workspace.
+     *
+     * @param array<string, mixed> $actor
+     */
+    public function registerNoteInlineMediaResource(array $actor, int $workspaceId): int
+    {
+        if (!$this->authz->canWorkspace($actor, $workspaceId, 'create')) {
+            throw new AuthorizationException('Bạn không có quyền tải ảnh trong không gian này.');
+        }
+        return $this->sharing->registerResource($workspaceId, (int) $actor['id'], 'note_media', 'workspace', 'Ảnh ghi chú');
+    }
+
+    /**
      * @param array<string, mixed> $actor
      * @param array<string, mixed> $input
      * @return array{id: int, resource_id: int, public_id: string, version: int}
