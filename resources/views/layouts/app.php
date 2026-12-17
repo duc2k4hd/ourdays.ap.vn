@@ -20,8 +20,8 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/assets/css/tokens.css">
-    <link rel="stylesheet" href="/assets/css/app.css">
+    <link rel="stylesheet" href="<?= $view->asset('/assets/css/tokens.css') ?>">
+    <link rel="stylesheet" href="<?= $view->asset('/assets/css/app.css') ?>">
 </head>
 <body>
 <div id="appShell" class="app-shell<?= $isCollapsed ? ' is-collapsed' : '' ?>">
@@ -350,6 +350,6 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
     </div>
 </div>
 
-<script type="module" src="/assets/js/app.js"></script>
+<script type="module" src="<?= $view->asset('/assets/js/app.js') ?>"></script>
 </body>
 </html>

@@ -9,8 +9,8 @@ $activeAdminNav = (string) ($activeAdminNav ?? 'dashboard');
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $view->e($pageTitle ?? 'Admin') ?> — Quản trị <?= $view->e($appName ?? 'My Space') ?></title>
-    <link rel="stylesheet" href="/assets/css/tokens.css">
-    <link rel="stylesheet" href="/assets/css/app.css">
+    <link rel="stylesheet" href="<?= $view->asset('/assets/css/tokens.css') ?>">
+    <link rel="stylesheet" href="<?= $view->asset('/assets/css/app.css') ?>">
 </head>
 <body>
 <div class="app-shell">

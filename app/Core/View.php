@@ -77,6 +77,18 @@ final class View
     }
 
     /**
+     * Trả về URL tài nguyên tĩnh kèm cache-busting theo thời gian sửa đổi file (filemtime).
+     */
+    public function asset(string $path): string
+    {
+        $clean = '/' . ltrim($path, '/');
+        $publicRoot = dirname($this->viewsPath, 2) . '/public';
+        $fullPath = $publicRoot . $clean;
+        $version = is_file($fullPath) ? (string) filemtime($fullPath) : '1';
+        return $this->ea($clean . '?v=' . $version);
+    }
+
+    /**
      * Mã hóa JSON an toàn để nhúng vào script/data attribute.
      */
     public function ej(mixed $value): string

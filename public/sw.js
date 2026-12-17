@@ -1,7 +1,7 @@
-// Service Worker an toàn — CHỈ cache tài nguyên tĩnh (/assets/*).
+// Service Worker an toàn — CHỈ cache tài nguyên tĩnh (/assets/*) theo chiến lược Network-First.
 // TUYỆT ĐỐI KHÔNG cache trang HTML xác thực, /api/*, /media/*, /admin/* hoặc dữ liệu cá nhân.
 
-const STATIC_CACHE = 'ourdays-static-v1';
+const STATIC_CACHE = 'ourdays-static-v2';
 const SAFE_STATIC_PREFIX = '/assets/';
 
 self.addEventListener('install', () => {
@@ -26,15 +26,20 @@ self.addEventListener('fetch', (event) => {
         return; // Luôn đi thẳng network cho mọi dữ liệu động và riêng tư
     }
 
+    // Network-First: luôn ưu tiên bản mới nhất từ server, chỉ dùng cache khi ngoại tuyến
     event.respondWith(
         caches.open(STATIC_CACHE).then(async (cache) => {
-            const cached = await cache.match(req);
-            if (cached) return cached;
-            const networkRes = await fetch(req);
-            if (networkRes.ok) {
-                cache.put(req, networkRes.clone());
+            try {
+                const networkRes = await fetch(req);
+                if (networkRes.ok) {
+                    cache.put(req, networkRes.clone());
+                }
+                return networkRes;
+            } catch {
+                const cached = await cache.match(req);
+                if (cached) return cached;
+                throw new Error('Offline and not cached');
             }
-            return networkRes;
         })
     );
 });

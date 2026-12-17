@@ -204,4 +204,4 @@ $mapPlacesData = array_values(array_map(static function (array $p): array {
     </div>
 <?php endif; ?>
 
-<script type="module" src="/assets/js/places.js"></script>
+<script type="module" src="<?= $view->asset('/assets/js/places.js') ?>"></script>
