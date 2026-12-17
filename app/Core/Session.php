@@ -236,7 +236,7 @@ final class Session
             return false;
         }
 
-        $idleTtl = (int) $this->config->get('auth.session.idle_ttl', 86400);
+        $idleTtl = (int) $this->config->get('auth.session.idle_ttl', 2592000);
         $lastActivity = strtotime((string) $row['last_activity_at'] . ' UTC');
         if ($lastActivity === false || ($now - $lastActivity) > $idleTtl) {
             return false;

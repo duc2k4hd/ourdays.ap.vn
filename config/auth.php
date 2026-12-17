@@ -16,7 +16,7 @@ return [
     ],
     'session' => [
         'cookie_name' => (string) ($_ENV['SESSION_COOKIE_NAME'] ?? 'ourdays_session'),
-        'idle_ttl' => (int) ($_ENV['SESSION_IDLE_TTL'] ?? 86400),
+        'idle_ttl' => (int) ($_ENV['SESSION_IDLE_TTL'] ?? 2592000),
         'absolute_ttl' => (int) ($_ENV['SESSION_ABSOLUTE_TTL'] ?? 2592000),
         'cookie_secure' => filter_var($_ENV['SESSION_COOKIE_SECURE'] ?? true, FILTER_VALIDATE_BOOLEAN),
         'cookie_samesite' => (string) ($_ENV['SESSION_COOKIE_SAMESITE'] ?? 'Lax'),
