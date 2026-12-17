@@ -14,6 +14,7 @@ use App\Http\Requests\Validator;
 use App\Modules\Media\MediaService;
 use App\Modules\Permission\AuthorizationService;
 use App\Modules\Workspace\AuthorizationException;
+use App\Modules\Workspace\PublicShareService;
 use Throwable;
 
 final class PlaceController
@@ -26,7 +27,8 @@ final class PlaceController
         private readonly MapProviderInterface $mapProvider,
         private readonly Session $session,
         private readonly View $view,
-        private readonly Config $config
+        private readonly Config $config,
+        private readonly ?PublicShareService $publicShare = null
     ) {
     }
 
@@ -202,6 +204,10 @@ final class PlaceController
             ? $this->mapProvider->externalDirectionsUrl((float) $place['latitude'], (float) $place['longitude'], (string) $place['name'])
             : ($place['google_maps_url'] ?: null);
 
+        $resourceId = (int) $place['resource_id'];
+        $canShare = ((int) ($place['owner_id'] ?? $place['created_by'] ?? 0) === (int) $user['id'])
+            || $this->authz->canResource($user, $resourceId, 'share');
+
         $html = $this->view->render('pages/places/show', [
             'pageTitle' => (string) $place['name'],
             'activeNav' => 'places',
@@ -211,13 +217,17 @@ final class PlaceController
             ],
             'place' => $place,
             'visits' => $this->repo->listVisits((int) $place['id']),
-            'mediaList' => $this->repo->listMediaForResource((int) $place['resource_id']),
+            'mediaList' => $this->repo->listMediaForResource($resourceId),
             'visitStatuses' => PlaceService::VISIT_STATUSES,
             'businessStatuses' => PlaceService::BUSINESS_STATUSES,
             'priceRanges' => PlaceService::PRICE_RANGES,
             'directionsUrl' => $directionsUrl,
-            'canUpdate' => $this->authz->canResource($user, (int) $place['resource_id'], 'update'),
-            'canDelete' => $this->authz->canResource($user, (int) $place['resource_id'], 'delete'),
+            'canUpdate' => $this->authz->canResource($user, $resourceId, 'update'),
+            'canDelete' => $this->authz->canResource($user, $resourceId, 'delete'),
+            'canShare' => $canShare,
+            'publicShareLink' => $canShare && $this->publicShare !== null ? $this->publicShare->getActiveLink($resourceId) : null,
+            'sharedUsers' => $canShare && $this->publicShare !== null ? $this->publicShare->listSharedUsers($resourceId) : [],
+            'appUrl' => rtrim((string) $this->config->get('app.url', 'https://ourdays.ap.vn'), '/'),
             'appName' => (string) $this->config->get('app.name', 'My Space'),
         ], 'layouts/app');
 

@@ -71,7 +71,7 @@ final class ContentService
         }
 
         return $this->db->fetchAll(
-            "SELECT DISTINCT m.*, r.public_id, r.visibility, w.name AS workspace_name
+            "SELECT DISTINCT m.*, r.public_id, r.visibility, r.owner_id, w.name AS workspace_name
              FROM memories m
              INNER JOIN resources r ON r.id = m.resource_id
              INNER JOIN workspaces w ON w.id = m.workspace_id
@@ -80,6 +80,37 @@ final class ContentService
              WHERE " . implode(' AND ', $where) . '
              ORDER BY m.memory_date DESC, m.id DESC',
             $params
+        );
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function findMemoryByPublicId(string $publicId): ?array
+    {
+        return $this->db->fetchOne(
+            'SELECT m.*, r.public_id, r.owner_id, r.visibility, w.name AS workspace_name
+             FROM memories m
+             INNER JOIN resources r ON r.id = m.resource_id
+             INNER JOIN workspaces w ON w.id = m.workspace_id
+             WHERE r.public_id = :pub AND m.deleted_at IS NULL AND r.deleted_at IS NULL
+             LIMIT 1',
+            ['pub' => $publicId]
+        );
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function listMediaForResource(int $resourceId): array
+    {
+        return $this->db->fetchAll(
+            'SELECT mf.id, mf.public_id, mf.original_name, mf.mime_type, mf.width, mf.height, ma.attachment_role
+             FROM media_attachments ma
+             INNER JOIN media_files mf ON mf.id = ma.media_id
+             WHERE ma.resource_id = :rid AND mf.deleted_at IS NULL
+             ORDER BY ma.sort_order ASC, mf.id DESC',
+            ['rid' => $resourceId]
         );
     }
 

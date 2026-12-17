@@ -14,6 +14,7 @@ use App\Modules\Place\PlaceController;
 use App\Modules\Plan\PlanningController;
 use App\Modules\Reminder\ReminderAndAutomationController;
 use App\Modules\User\ProfileController;
+use App\Modules\Workspace\ShareController;
 use App\Modules\Workspace\WorkspaceController;
 
 return static function (Router $router): void {
@@ -22,6 +23,10 @@ return static function (Router $router): void {
     $router->get('/health', [HomeController::class, 'health']);
     $router->get('/privacy', [HomeController::class, 'privacy']);
     $router->get('/terms', [HomeController::class, 'terms']);
+
+    // Public Share Links (không cần đăng nhập, thu hồi bất cứ lúc nào)
+    $router->get('/s/{token}', [ShareController::class, 'viewPublic'], ['rate:api']);
+    $router->get('/s/{token}/media/{mediaId}', [ShareController::class, 'servePublicMedia'], ['rate:api']);
 
     // Google OAuth 2.0 + OIDC routes
     $router->get('/login', [AuthController::class, 'showLogin'], ['rate:auth']);
@@ -109,6 +114,15 @@ return static function (Router $router): void {
         // Memories, Notes, Wishlists, Gifts & Collections
         $r->get('/memories', [ContentController::class, 'memories']);
         $r->post('/memories', [ContentController::class, 'storeMemory']);
+        $r->get('/memories/{id}', [ContentController::class, 'showMemory']);
+        $r->post('/memories/{id}/media', [ContentController::class, 'uploadMemoryMedia']);
+
+        // Resource Sharing & Public Links (Địa điểm, Kế hoạch đi chơi, Kỷ niệm)
+        $r->post('/share/resource/{id}/public-link', [ShareController::class, 'createPublicLink']);
+        $r->post('/share/resource/{id}/public-link/revoke', [ShareController::class, 'revokePublicLink']);
+        $r->post('/share/resource/{id}/visibility', [ShareController::class, 'updateVisibility']);
+        $r->post('/share/resource/{id}/users', [ShareController::class, 'addUser']);
+        $r->post('/share/resource/{id}/users/{userId}/revoke', [ShareController::class, 'revokeUser']);
         $r->get('/notes', [ContentController::class, 'notes']);
         $r->post('/notes', [ContentController::class, 'storeNote']);
         $r->get('/wishlists', [ContentController::class, 'wishlists']);

@@ -10,6 +10,9 @@ use App\Core\Response;
 use App\Core\Session;
 use App\Core\View;
 use App\Http\Requests\Validator;
+use App\Modules\Media\MediaService;
+use App\Modules\Permission\AuthorizationService;
+use App\Modules\Workspace\PublicShareService;
 use App\Modules\Workspace\WorkspaceRepository;
 use Throwable;
 
@@ -20,7 +23,10 @@ final class ContentController
         private readonly WorkspaceRepository $workspaces,
         private readonly Session $session,
         private readonly View $view,
-        private readonly Config $config
+        private readonly Config $config,
+        private readonly ?AuthorizationService $authz = null,
+        private readonly ?PublicShareService $publicShare = null,
+        private readonly ?MediaService $media = null
     ) {
     }
 
@@ -78,6 +84,75 @@ final class ContentController
             $this->session->flash('error', $e->getMessage());
         }
         return Response::redirect('/memories');
+    }
+
+    public function showMemory(Request $request, array $params): Response
+    {
+        $user = (array) $request->attribute('auth_user');
+        $memory = $this->content->findMemoryByPublicId((string) ($params['id'] ?? ''));
+
+        if ($memory === null || ($this->authz !== null && !$this->authz->canResource($user, (int) $memory['resource_id'], 'view'))) {
+            return Response::html($this->view->render('errors/error', [
+                'status' => 404,
+                'title' => 'Không tìm thấy kỷ niệm',
+                'message' => 'Kỷ niệm không tồn tại hoặc bạn không có quyền xem.',
+                'requestId' => (string) ($request->attribute('request_id') ?? ''),
+            ]), 404);
+        }
+
+        $resourceId = (int) $memory['resource_id'];
+        $canShare = ((int) ($memory['owner_id'] ?? 0) === (int) $user['id'])
+            || ($this->authz !== null && $this->authz->canResource($user, $resourceId, 'share'));
+        $canUpdate = $this->authz !== null && $this->authz->canResource($user, $resourceId, 'update');
+
+        $html = $this->view->render('pages/memories/show', [
+            'pageTitle' => (string) $memory['title'],
+            'activeNav' => 'memories',
+            'breadcrumbs' => [
+                ['label' => 'Nhật ký & Kỷ niệm', 'url' => '/memories'],
+                ['label' => (string) $memory['title'], 'url' => null],
+            ],
+            'memory' => $memory,
+            'mediaList' => $this->content->listMediaForResource($resourceId),
+            'canUpdate' => $canUpdate,
+            'canShare' => $canShare,
+            'publicShareLink' => $canShare && $this->publicShare !== null ? $this->publicShare->getActiveLink($resourceId) : null,
+            'sharedUsers' => $canShare && $this->publicShare !== null ? $this->publicShare->listSharedUsers($resourceId) : [],
+            'appUrl' => rtrim((string) $this->config->get('app.url', 'https://ourdays.ap.vn'), '/'),
+            'appName' => (string) $this->config->get('app.name', 'My Space'),
+        ], 'layouts/app');
+
+        return Response::html($html);
+    }
+
+    public function uploadMemoryMedia(Request $request, array $params): Response
+    {
+        $user = (array) $request->attribute('auth_user');
+        $memory = $this->content->findMemoryByPublicId((string) ($params['id'] ?? ''));
+        if ($memory === null) {
+            return Response::redirect('/memories');
+        }
+
+        $files = $request->files();
+        $fileBag = $files['media'] ?? null;
+        if (!is_array($fileBag) || $this->media === null) {
+            $this->session->flash('error', 'Vui lòng chọn ảnh hoặc video để tải lên.');
+            return Response::redirect('/memories/' . $memory['public_id']);
+        }
+
+        try {
+            $res = $this->media->uploadMultipleForResource($user, (int) $memory['workspace_id'], (int) $memory['resource_id'], $fileBag, 'gallery', $request);
+            $cnt = count($res['uploaded']);
+            if ($cnt > 0) {
+                $this->session->flash('success', "Đã tải lên {$cnt} ảnh/video cho kỷ niệm.");
+            } else {
+                $this->session->flash('error', $res['errors'] !== [] ? implode('; ', $res['errors']) : 'Tải tệp thất bại.');
+            }
+        } catch (Throwable $e) {
+            $this->session->flash('error', $e->getMessage());
+        }
+
+        return Response::redirect('/memories/' . $memory['public_id']);
     }
 
     public function notes(Request $request): Response

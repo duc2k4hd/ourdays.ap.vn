@@ -155,3 +155,12 @@
         </form>
     <?php endif; ?>
 </section>
+
+<?php if (!empty($canShare)): ?>
+    <?php
+    $shareResourcePublicId = (string) $place['public_id'];
+    $shareVisibility = (string) ($place['visibility'] ?? 'workspace');
+    $shareRedirectTo = '/places/' . $place['public_id'];
+    require dirname(__DIR__, 2) . '/partials/share_panel.php';
+    ?>
+<?php endif; ?>

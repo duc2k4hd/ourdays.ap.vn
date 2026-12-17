@@ -15,6 +15,7 @@ use App\Modules\Permission\AuthorizationService;
 use App\Modules\Place\PlaceRepository;
 use App\Modules\Place\PlaceService;
 use App\Modules\Task\TaskService;
+use App\Modules\Workspace\PublicShareService;
 use App\Modules\Workspace\WorkspaceRepository;
 use Throwable;
 
@@ -29,7 +30,8 @@ final class PlanningController
         private readonly Session $session,
         private readonly View $view,
         private readonly Config $config,
-        private readonly ?PlaceRepository $placeRepo = null
+        private readonly ?PlaceRepository $placeRepo = null,
+        private readonly ?PublicShareService $publicShare = null
     ) {
     }
 
@@ -125,6 +127,10 @@ final class PlanningController
             ? $this->placeRepo->searchForUser((int) $user['id'], ['workspace_id' => $wsId], 1, 100)['items']
             : [];
 
+        $resourceId = (int) $plan['resource_id'];
+        $canShare = ((int) ($plan['owner_id'] ?? $plan['organizer_id'] ?? 0) === (int) $user['id'])
+            || $this->authz->canResource($user, $resourceId, 'share');
+
         $html = $this->view->render('pages/plans/show', [
             'pageTitle' => (string) $plan['title'],
             'activeNav' => 'plans',
@@ -145,7 +151,11 @@ final class PlanningController
             'priceRanges' => PlaceService::PRICE_RANGES,
             'statuses' => PlanService::STATUSES,
             'rsvpStatuses' => PlanService::RSVP_STATUSES,
-            'canUpdate' => $this->authz->canResource($user, (int) $plan['resource_id'], 'update'),
+            'canUpdate' => $this->authz->canResource($user, $resourceId, 'update'),
+            'canShare' => $canShare,
+            'publicShareLink' => $canShare && $this->publicShare !== null ? $this->publicShare->getActiveLink($resourceId) : null,
+            'sharedUsers' => $canShare && $this->publicShare !== null ? $this->publicShare->listSharedUsers($resourceId) : [],
+            'appUrl' => rtrim((string) $this->config->get('app.url', 'https://ourdays.ap.vn'), '/'),
             'appName' => (string) $this->config->get('app.name', 'My Space'),
         ], 'layouts/app');
 

@@ -289,3 +289,12 @@ $startDateObj = !empty($plan['start_date']) ? new DateTimeImmutable((string) $pl
         </form>
     </section>
 <?php endif; ?>
+
+<?php if (!empty($canShare)): ?>
+    <?php
+    $shareResourcePublicId = (string) $plan['public_id'];
+    $shareVisibility = (string) ($plan['visibility'] ?? 'workspace');
+    $shareRedirectTo = '/plans/' . $plan['public_id'];
+    require dirname(__DIR__, 2) . '/partials/share_panel.php';
+    ?>
+<?php endif; ?>

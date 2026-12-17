@@ -25,14 +25,17 @@
     <?php else: ?>
         <?php foreach ($memories as $m): ?>
             <li class="flat-list-item">
-                <div>
-                    <div style="font-weight:600;"><?= $view->e($m['title']) ?></div>
-                    <div class="form-hint">
-                        <?= $view->e($m['memory_date']) ?>
-                        · <?= $m['visibility'] === 'private' ? 'Riêng tư' : 'Không gian chung' ?>
-                        <?php if (!empty($m['location_text'])): ?> · <?= $view->e($m['location_text']) ?><?php endif; ?>
+                <a href="/memories/<?= $view->ea($m['public_id']) ?>" class="flat-list-main" style="color:inherit;flex:1;">
+                    <div>
+                        <div style="font-weight:600;"><?= $view->e($m['title']) ?></div>
+                        <div class="form-hint">
+                            <?= $view->e($m['memory_date']) ?>
+                            · <?= $m['visibility'] === 'private' ? 'Riêng tư' : 'Không gian chung' ?>
+                            <?php if (!empty($m['location_text'])): ?> · <?= $view->e($m['location_text']) ?><?php endif; ?>
+                        </div>
                     </div>
-                </div>
+                </a>
+                <a class="btn" href="/memories/<?= $view->ea($m['public_id']) ?>" style="padding:4px 10px;font-size:12px;">Xem / Chia sẻ</a>
             </li>
         <?php endforeach; ?>
     <?php endif; ?>
