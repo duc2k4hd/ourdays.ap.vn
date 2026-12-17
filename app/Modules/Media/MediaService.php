@@ -444,6 +444,67 @@ final class MediaService
         ];
     }
 
+    /**
+     * Xóa vĩnh viễn ảnh/video khỏi CSDL VÀ xóa thẳng tệp gốc + thumbnail trên ổ đĩa cho nhẹ server.
+     *
+     * @param array<string, mixed> $actor
+     */
+    public function deleteMediaPermanently(array $actor, string $publicId, ?Request $request = null): void
+    {
+        $media = $this->db->fetchOne(
+            'SELECT id, workspace_id, uploaded_by, storage_path, thumbnail_path, mime_type, size_bytes
+             FROM media_files
+             WHERE public_id = :pub
+             LIMIT 1',
+            ['pub' => $publicId]
+        );
+        if ($media === null) {
+            throw new RuntimeException('Không tìm thấy ảnh/video cần xóa.');
+        }
+
+        $mediaId = (int) $media['id'];
+        $attachments = $this->db->fetchAll(
+            'SELECT resource_id FROM media_attachments WHERE media_id = :mid',
+            ['mid' => $mediaId]
+        );
+
+        $allowed = ((int) $media['uploaded_by']) === ((int) $actor['id']);
+        foreach ($attachments as $att) {
+            $rid = (int) $att['resource_id'];
+            if ($this->authz->canResource($actor, $rid, 'update') || $this->authz->canResource($actor, $rid, 'delete')) {
+                $allowed = true;
+                break;
+            }
+        }
+        if (!$allowed) {
+            throw new AuthorizationException('Bạn không có quyền xóa ảnh/video này.');
+        }
+
+        $this->db->transaction(static function (Database $db) use ($mediaId): void {
+            // Nếu ảnh đang làm ảnh bìa của địa điểm, gỡ khỏi cover_media_id trước
+            $db->execute('UPDATE places SET cover_media_id = NULL WHERE cover_media_id = :mid', ['mid' => $mediaId]);
+            $db->execute('DELETE FROM media_attachments WHERE media_id = :mid', ['mid' => $mediaId]);
+            $db->execute('DELETE FROM media_files WHERE id = :mid', ['mid' => $mediaId]);
+        });
+
+        // Xóa tệp vật lý gốc + thumbnail khỏi storage/private/ để giải phóng dung lượng ngay
+        foreach ([(string) ($media['storage_path'] ?? ''), (string) ($media['thumbnail_path'] ?? '')] as $rel) {
+            if ($rel === '') {
+                continue;
+            }
+            $cleanRel = str_replace(['..', '\\'], ['', '/'], ltrim($rel, '/'));
+            $absPath = rtrim($this->privateRoot, '/\\') . '/' . $cleanRel;
+            if (is_file($absPath)) {
+                @unlink($absPath);
+            }
+        }
+
+        $this->audit->log((int) $actor['id'], 'media.permanently_deleted', 'media', $mediaId, (int) $media['workspace_id'], 'success', $request, [
+            'mime' => $media['mime_type'],
+            'freed_bytes' => (int) ($media['size_bytes'] ?? 0),
+        ]);
+    }
+
     private function saveGdImage(\GdImage $image, string $mime, string $destPath): void
     {
         $ok = match ($mime) {

@@ -70,8 +70,9 @@ return static function (Router $router): void {
         $r->get('/settings/modules', [ExpansionController::class, 'modulesSettings'], [], 'settings.modules');
         $r->post('/settings/modules', [ExpansionController::class, 'updateModules'], [], 'settings.modules.update');
 
-        // Private Media Delivery (xác thực + kiểm tra quyền tài nguyên cha)
+        // Private Media Delivery & Permanent Deletion (xác thực + kiểm tra quyền tài nguyên cha)
         $r->get('/media/{id}', [MediaController::class, 'serve']);
+        $r->post('/media/{id}/delete', [MediaController::class, 'delete']);
 
         // Places (Module Địa điểm — route tĩnh đăng ký trước dynamic)
         $r->get('/places', [PlaceController::class, 'index']);

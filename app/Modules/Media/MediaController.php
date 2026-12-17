@@ -6,15 +6,19 @@ namespace App\Modules\Media;
 
 use App\Core\Request;
 use App\Core\Response;
+use App\Core\Session;
 use App\Support\Ulid;
+use Throwable;
 
 /**
- * Phục vụ tệp ảnh riêng tư sau khi đã xác thực phiên và kiểm tra quyền tài nguyên cha.
+ * Phục vụ tệp ảnh/video riêng tư và xóa vĩnh viễn tệp media sau khi xác thực quyền.
  */
 final class MediaController
 {
-    public function __construct(private readonly MediaService $media)
-    {
+    public function __construct(
+        private readonly MediaService $media,
+        private readonly ?Session $session = null
+    ) {
     }
 
     public function serve(Request $request, array $params): Response
@@ -73,5 +77,29 @@ final class MediaController
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, max-age=3600',
         ]);
+    }
+
+    public function delete(Request $request, array $params): Response
+    {
+        $user = (array) $request->attribute('auth_user');
+        $publicId = (string) ($params['id'] ?? '');
+        $back = trim((string) $request->input('redirect_to', '/places'));
+        if ($back === '' || !str_starts_with($back, '/') || str_starts_with($back, '//')) {
+            $back = '/places';
+        }
+
+        if (!Ulid::isValid($publicId)) {
+            $this->session?->flash('error', 'Mã ảnh/video không hợp lệ.');
+            return Response::redirect($back);
+        }
+
+        try {
+            $this->media->deleteMediaPermanently($user, $publicId, $request);
+            $this->session?->flash('success', 'Đã xóa vĩnh viễn ảnh/video khỏi máy chủ.');
+        } catch (Throwable $e) {
+            $this->session?->flash('error', $e->getMessage());
+        }
+
+        return Response::redirect($back);
     }
 }

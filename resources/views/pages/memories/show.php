@@ -31,25 +31,34 @@
                 $isVideo = str_starts_with((string) ($m['mime_type'] ?? ''), 'video/');
                 $fullSrc = '/media/' . $m['public_id'];
                 ?>
-                <button type="button"
-                   class="media-tile"
-                   data-media-kind="<?= $isVideo ? 'video' : 'image' ?>"
-                   data-lightbox-group="memory-gallery"
-                   data-lightbox-src="<?= $view->ea($fullSrc) ?>"
-                   data-lightbox-thumb="<?= $view->ea($fullSrc) ?>?size=thumb"
-                   data-lightbox-type="<?= $isVideo ? 'video' : 'image' ?>"
-                   data-lightbox-mime="<?= $view->ea($m['mime_type'] ?? '') ?>"
-                   data-lightbox-caption="<?= $view->ea($m['original_name'] ?? '') ?>">
-                    <?php if ($isVideo): ?>
-                        <video muted playsinline preload="metadata">
-                            <source src="<?= $view->ea($fullSrc) ?>" type="<?= $view->ea($m['mime_type']) ?>">
-                        </video>
-                        <span class="media-video-badge">▶ Video</span>
-                        <span class="media-play-center"><span class="media-play-circle">▶</span></span>
-                    <?php else: ?>
-                        <img src="<?= $view->ea($fullSrc) ?>?size=thumb" alt="<?= $view->ea($m['original_name']) ?>" loading="lazy">
+                <div class="media-card">
+                    <button type="button"
+                       class="media-tile"
+                       data-media-kind="<?= $isVideo ? 'video' : 'image' ?>"
+                       data-lightbox-group="memory-gallery"
+                       data-lightbox-src="<?= $view->ea($fullSrc) ?>"
+                       data-lightbox-thumb="<?= $view->ea($fullSrc) ?>?size=thumb"
+                       data-lightbox-type="<?= $isVideo ? 'video' : 'image' ?>"
+                       data-lightbox-mime="<?= $view->ea($m['mime_type'] ?? '') ?>"
+                       data-lightbox-caption="<?= $view->ea($m['original_name'] ?? '') ?>">
+                        <?php if ($isVideo): ?>
+                            <video muted playsinline preload="metadata">
+                                <source src="<?= $view->ea($fullSrc) ?>" type="<?= $view->ea($m['mime_type']) ?>">
+                            </video>
+                            <span class="media-video-badge">▶ Video</span>
+                            <span class="media-play-center"><span class="media-play-circle">▶</span></span>
+                        <?php else: ?>
+                            <img src="<?= $view->ea($fullSrc) ?>?size=thumb" alt="<?= $view->ea($m['original_name']) ?>" loading="lazy">
+                        <?php endif; ?>
+                    </button>
+                    <?php if (!empty($canUpdate)): ?>
+                        <form method="POST" action="/media/<?= $view->ea($m['public_id']) ?>/delete" class="media-del-form">
+                            <input type="hidden" name="_csrf" value="<?= $view->ea($csrfToken ?? '') ?>">
+                            <input type="hidden" name="redirect_to" value="/memories/<?= $view->ea($memory['public_id']) ?>">
+                            <button type="submit" class="media-del-btn" title="Xóa vĩnh viễn khỏi máy chủ" aria-label="Xóa ảnh/video">✕</button>
+                        </form>
                     <?php endif; ?>
-                </button>
+                </div>
             <?php endforeach; ?>
         </div>
     <?php endif; ?>
