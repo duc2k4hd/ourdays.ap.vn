@@ -49,12 +49,12 @@ Mỗi giai đoạn (Phase) phải đạt trạng thái **chạy được thực 
 - [x] Giao diện `/plans`, `/plans/{id}`, `/tasks`, `/expenses` và cập nhật Sidebar.
 - [x] Bộ Unit, Feature & Security Tests Phase 5 (35/35 tests pass).
 
-## Phase 6 — Nội dung Cá nhân, Bộ sưu tập & Quà tặng — `[CHƯA BẮT ĐẦU]`
-- Memories, Albums, Timeline, On This Day.
-- Notes (Markdown an toàn, lưu nháp tự động, lịch sử phiên bản, Optimistic Locking `409 Conflict`).
-- Bucket List / Wishlist (chuyển thành Kế hoạch).
-- Gift Ideas (cơ chế ẩn với người nhận trong Workspace chung).
-- Collections đa tài nguyên (kiểm tra quyền từng mục con).
+## Phase 6 — Nội dung Cá nhân, Bộ sưu tập & Quà tặng — `[ĐÃ HOÀN THÀNH]`
+- [x] Migration `006_create_content_and_collections_tables.php` (`memories`, `notes`, `note_versions`, `wishlist_items`, `gift_ideas`, `collections`, `collection_items`).
+- [x] `App\Support\SafeMarkdown` (escape HTML thô, chặn `<script>` / `javascript:`, hỗ trợ heading/bold/italic/code/checklist).
+- [x] `ContentService` & `ContentController`: Memories (mặc định riêng tư + On This Day), Notes (lịch sử phiên bản + Optimistic Locking), Wishlist (chuyển trực tiếp thành Kế hoạch), Gift Ideas (ẩn khỏi người nhận `hidden_from_user_id`), Collections (lọc quyền từng tài nguyên con).
+- [x] Giao diện `/memories`, `/notes`, `/wishlists`, `/gifts`, `/collections` và cập nhật Sidebar.
+- [x] Bộ Unit, Feature & Security Tests Phase 6 (38/38 tests pass).
 
 ## Phase 7 — Hoàn thiện Trải nghiệm & Hệ thống — `[CHƯA BẮT ĐẦU]`
 - Dashboard thực dụng (tùy chỉnh ẩn/hiện & sắp xếp widget).

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Core\Router;
 use App\Http\Controllers\HomeController;
 use App\Modules\Auth\AuthController;
+use App\Modules\Content\ContentController;
 use App\Modules\Life\LifeController;
 use App\Modules\Media\MediaController;
 use App\Modules\Place\PlaceController;
@@ -68,6 +69,19 @@ return static function (Router $router): void {
         $r->post('/tasks/{id}/toggle', [PlanningController::class, 'toggleTask']);
         $r->get('/expenses', [PlanningController::class, 'expenses']);
         $r->post('/expenses', [PlanningController::class, 'storeExpense']);
+
+        // Memories, Notes, Wishlists, Gifts & Collections
+        $r->get('/memories', [ContentController::class, 'memories']);
+        $r->post('/memories', [ContentController::class, 'storeMemory']);
+        $r->get('/notes', [ContentController::class, 'notes']);
+        $r->post('/notes', [ContentController::class, 'storeNote']);
+        $r->get('/wishlists', [ContentController::class, 'wishlists']);
+        $r->post('/wishlists', [ContentController::class, 'storeWishlist']);
+        $r->post('/wishlists/{id}/convert-to-plan', [ContentController::class, 'convertWishlist']);
+        $r->get('/gifts', [ContentController::class, 'gifts']);
+        $r->post('/gifts', [ContentController::class, 'storeGift']);
+        $r->get('/collections', [ContentController::class, 'collections']);
+        $r->post('/collections', [ContentController::class, 'storeCollection']);
 
         // Workspaces & Sharing
         $r->get('/workspaces', [WorkspaceController::class, 'index']);

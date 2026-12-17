@@ -4,6 +4,14 @@
 
 ---
 
+## [0.7.0] - 2026-12-17 — Hoàn tất Phase 6 (Nội dung Cá nhân, Bộ sưu tập & Quà tặng)
+
+### Đã thêm
+- Migration `006_create_content_and_collections_tables.php`.
+- `App\Support\SafeMarkdown` render Markdown an toàn chống XSS.
+- `ContentService`, `ContentController` và 5 trang giao diện `/memories` (kèm On This Day), `/notes` (versioning + Optimistic Locking), `/wishlists` (chuyển thành Kế hoạch), `/gifts` (ẩn khỏi người nhận `hidden_from_user_id`), `/collections` (kiểm tra quyền từng tài nguyên con).
+- Bộ kiểm thử `SafeMarkdownTest`, `Phase6ContentTest`, `Phase6ContentSecurityTest`.
+
 ## [0.6.0] - 2026-12-17 — Hoàn tất Phase 5 (Kế hoạch đi chơi, Công việc & Chi phí chung)
 
 ### Đã thêm

@@ -27,6 +27,8 @@ use App\Modules\Auth\AuthService;
 use App\Modules\Auth\GoogleOidcClient;
 use App\Modules\Auth\GoogleOidcClientInterface;
 use App\Modules\Calendar\CalendarService;
+use App\Modules\Content\ContentController;
+use App\Modules\Content\ContentService;
 use App\Modules\Expense\ExpenseService;
 use App\Modules\Life\LifeController;
 use App\Modules\Life\LifeService;
@@ -117,6 +119,7 @@ return static function (string $rootDir, ?Database $overrideDb = null, ?CacheInt
     $container->singleton(PlanService::class, static fn (Container $c): PlanService => new PlanService($c->get(Database::class), $c->get(AuthorizationService::class), $c->get(ResourceSharingService::class), $c->get(PlaceRepository::class), $c->get(AuditLogger::class)));
     $container->singleton(TaskService::class, static fn (Container $c): TaskService => new TaskService($c->get(Database::class), $c->get(AuthorizationService::class), $c->get(ResourceSharingService::class), $c->get(AuditLogger::class)));
     $container->singleton(ExpenseService::class, static fn (Container $c): ExpenseService => new ExpenseService($c->get(Database::class), $c->get(AuthorizationService::class), $c->get(ResourceSharingService::class), $c->get(AuditLogger::class)));
+    $container->singleton(ContentService::class, static fn (Container $c): ContentService => new ContentService($c->get(Database::class), $c->get(AuthorizationService::class), $c->get(ResourceSharingService::class), $c->get(PlanService::class), $c->get(AuditLogger::class)));
 
     if ($overrideOidc !== null) {
         $container->instance(GoogleOidcClientInterface::class, $overrideOidc);
@@ -147,6 +150,7 @@ return static function (string $rootDir, ?Database $overrideDb = null, ?CacheInt
     $container->bind(ApiPlaceController::class, static fn (Container $c): ApiPlaceController => new ApiPlaceController($c->get(PlaceRepository::class), $c->get(PlaceService::class), $c->get(AuthorizationService::class)));
     $container->bind(LifeController::class, static fn (Container $c): LifeController => new LifeController($c->get(LifeService::class), $c->get(CalendarService::class), $c->get(NotificationScheduler::class), $c->get(Session::class), $c->get(View::class), $c->get(Config::class)));
     $container->bind(PlanningController::class, static fn (Container $c): PlanningController => new PlanningController($c->get(PlanService::class), $c->get(TaskService::class), $c->get(ExpenseService::class), $c->get(WorkspaceRepository::class), $c->get(AuthorizationService::class), $c->get(Session::class), $c->get(View::class), $c->get(Config::class)));
+    $container->bind(ContentController::class, static fn (Container $c): ContentController => new ContentController($c->get(ContentService::class), $c->get(WorkspaceRepository::class), $c->get(Session::class), $c->get(View::class), $c->get(Config::class)));
 
     $router = new Router();
     (require $rootDir . '/routes/web.php')($router);
