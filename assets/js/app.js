@@ -178,14 +178,9 @@ if (cmdInput && cmdResults) {
     });
 }
 
-// Đăng ký Service Worker PWA an toàn (chỉ cache static assets) & xóa cache khi logout
+// Gỡ bỏ Service Worker cũ (nếu còn tồn tại trên trình duyệt) để CSS/JS luôn tải trực tiếp từ Nginx/Cloudflare
 if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
-    document.querySelectorAll('form[action="/logout"]').forEach((form) => {
-        form.addEventListener('submit', () => {
-            if (navigator.serviceWorker.controller) {
-                navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_CACHES' });
-            }
-        });
-    });
+    navigator.serviceWorker.getRegistrations().then((regs) => {
+        regs.forEach((reg) => reg.unregister().catch(() => {}));
+    }).catch(() => {});
 }
