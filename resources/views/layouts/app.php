@@ -62,6 +62,24 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
                     </a>
                 </li>
                 <li>
+                    <a class="nav-link<?= $activeNav === 'plans' ? ' is-active' : '' ?>" href="/plans">
+                        <svg class="nav-icon" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h12"/></svg>
+                        <span class="sidebar-label">Kế hoạch</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link<?= $activeNav === 'tasks' ? ' is-active' : '' ?>" href="/tasks">
+                        <svg class="nav-icon" viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                        <span class="sidebar-label">Công việc</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link<?= $activeNav === 'expenses' ? ' is-active' : '' ?>" href="/expenses">
+                        <svg class="nav-icon" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+                        <span class="sidebar-label">Chi phí</span>
+                    </a>
+                </li>
+                <li>
                     <a class="nav-link<?= $activeNav === 'calendar' ? ' is-active' : '' ?>" href="/calendar">
                         <svg class="nav-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
                         <span class="sidebar-label">Lịch</span>

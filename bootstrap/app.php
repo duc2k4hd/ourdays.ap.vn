@@ -27,6 +27,7 @@ use App\Modules\Auth\AuthService;
 use App\Modules\Auth\GoogleOidcClient;
 use App\Modules\Auth\GoogleOidcClientInterface;
 use App\Modules\Calendar\CalendarService;
+use App\Modules\Expense\ExpenseService;
 use App\Modules\Life\LifeController;
 use App\Modules\Life\LifeService;
 use App\Modules\Media\MediaController;
@@ -39,6 +40,9 @@ use App\Modules\Place\LeafletMapProvider;
 use App\Modules\Place\PlaceController;
 use App\Modules\Place\PlaceRepository;
 use App\Modules\Place\PlaceService;
+use App\Modules\Plan\PlanService;
+use App\Modules\Plan\PlanningController;
+use App\Modules\Task\TaskService;
 use App\Modules\User\ApiMeController;
 use App\Modules\User\ProfileController;
 use App\Modules\User\UserRepository;
@@ -110,6 +114,9 @@ return static function (string $rootDir, ?Database $overrideDb = null, ?CacheInt
     $container->singleton(LifeService::class, static fn (Container $c): LifeService => new LifeService($c->get(Database::class), $c->get(AuthorizationService::class), $c->get(ResourceSharingService::class), $c->get(AuditLogger::class)));
     $container->singleton(CalendarService::class, static fn (Container $c): CalendarService => new CalendarService($c->get(Database::class), $c->get(LifeService::class), $c->get(AuthorizationService::class), $c->get(ResourceSharingService::class), $c->get(AuditLogger::class)));
     $container->singleton(NotificationScheduler::class, static fn (Container $c): NotificationScheduler => new NotificationScheduler($c->get(Database::class), $c->get(AuthorizationService::class), $c->get(UserRepository::class)));
+    $container->singleton(PlanService::class, static fn (Container $c): PlanService => new PlanService($c->get(Database::class), $c->get(AuthorizationService::class), $c->get(ResourceSharingService::class), $c->get(PlaceRepository::class), $c->get(AuditLogger::class)));
+    $container->singleton(TaskService::class, static fn (Container $c): TaskService => new TaskService($c->get(Database::class), $c->get(AuthorizationService::class), $c->get(ResourceSharingService::class), $c->get(AuditLogger::class)));
+    $container->singleton(ExpenseService::class, static fn (Container $c): ExpenseService => new ExpenseService($c->get(Database::class), $c->get(AuthorizationService::class), $c->get(ResourceSharingService::class), $c->get(AuditLogger::class)));
 
     if ($overrideOidc !== null) {
         $container->instance(GoogleOidcClientInterface::class, $overrideOidc);
@@ -139,6 +146,7 @@ return static function (string $rootDir, ?Database $overrideDb = null, ?CacheInt
     $container->bind(PlaceController::class, static fn (Container $c): PlaceController => new PlaceController($c->get(PlaceRepository::class), $c->get(PlaceService::class), $c->get(MediaService::class), $c->get(AuthorizationService::class), $c->get(MapProviderInterface::class), $c->get(Session::class), $c->get(View::class), $c->get(Config::class)));
     $container->bind(ApiPlaceController::class, static fn (Container $c): ApiPlaceController => new ApiPlaceController($c->get(PlaceRepository::class), $c->get(PlaceService::class), $c->get(AuthorizationService::class)));
     $container->bind(LifeController::class, static fn (Container $c): LifeController => new LifeController($c->get(LifeService::class), $c->get(CalendarService::class), $c->get(NotificationScheduler::class), $c->get(Session::class), $c->get(View::class), $c->get(Config::class)));
+    $container->bind(PlanningController::class, static fn (Container $c): PlanningController => new PlanningController($c->get(PlanService::class), $c->get(TaskService::class), $c->get(ExpenseService::class), $c->get(WorkspaceRepository::class), $c->get(AuthorizationService::class), $c->get(Session::class), $c->get(View::class), $c->get(Config::class)));
 
     $router = new Router();
     (require $rootDir . '/routes/web.php')($router);

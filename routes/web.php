@@ -8,6 +8,7 @@ use App\Modules\Auth\AuthController;
 use App\Modules\Life\LifeController;
 use App\Modules\Media\MediaController;
 use App\Modules\Place\PlaceController;
+use App\Modules\Plan\PlanningController;
 use App\Modules\User\ProfileController;
 use App\Modules\Workspace\WorkspaceController;
 
@@ -55,6 +56,18 @@ return static function (Router $router): void {
         $r->get('/calendar/export.ics', [LifeController::class, 'exportIcs']);
         $r->get('/notifications', [LifeController::class, 'notifications']);
         $r->post('/notifications/read-all', [LifeController::class, 'markAllNotificationsRead']);
+
+        // Plans, Tasks & Expenses
+        $r->get('/plans', [PlanningController::class, 'plans']);
+        $r->post('/plans', [PlanningController::class, 'storePlan']);
+        $r->get('/plans/{id}', [PlanningController::class, 'showPlan']);
+        $r->post('/plans/{id}/itinerary', [PlanningController::class, 'addItinerary']);
+        $r->post('/plans/{id}/rsvp', [PlanningController::class, 'updateRsvp']);
+        $r->get('/tasks', [PlanningController::class, 'tasks']);
+        $r->post('/tasks', [PlanningController::class, 'storeTask']);
+        $r->post('/tasks/{id}/toggle', [PlanningController::class, 'toggleTask']);
+        $r->get('/expenses', [PlanningController::class, 'expenses']);
+        $r->post('/expenses', [PlanningController::class, 'storeExpense']);
 
         // Workspaces & Sharing
         $r->get('/workspaces', [WorkspaceController::class, 'index']);

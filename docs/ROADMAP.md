@@ -42,10 +42,12 @@ Mỗi giai đoạn (Phase) phải đạt trạng thái **chạy được thực 
 - [x] Giao diện Danh bạ, Sinh nhật, Kỷ niệm, Lịch, Thông báo và cập nhật Mobile Bottom Nav đúng wireframe.
 - [x] Bộ Unit, Feature & Security Tests Phase 4 (30/30 tests pass).
 
-## Phase 5 — Kế hoạch Đi chơi, Công việc & Chi phí Chung — `[CHƯA BẮT ĐẦU]`
-- Plans, Itineraries (kéo thả + nút lên/xuống mobile, snapshot địa điểm bảo toàn quyền riêng tư), RSVP, Polls, Plan Checklists.
-- Tasks & Checklists (cá nhân/nhóm, công việc con, lặp lại, Kanban, hoàn thành trực tiếp).
-- Expenses & Settlements (DECIMAL chính xác, chia đều/số tiền/tỷ lệ/số phần, phân bổ phần dư làm tròn chuẩn).
+## Phase 5 — Kế hoạch Đi chơi, Công việc & Chi phí Chung — `[ĐÃ HOÀN THÀNH]`
+- [x] Migration `005_create_plans_tasks_and_expenses_tables.php` (`plans`, `plan_members`, `plan_itinerary_items`, `plan_checklists`, `polls`, `poll_options`, `poll_votes`, `tasks`, `expenses`, `expense_splits`, `expense_settlements`).
+- [x] `App\Support\Money` (minor units số nguyên + `bcmath` + Largest Remainder Method đảm bảo tổng phần chia luôn khớp tuyệt đối 100%, không dùng float).
+- [x] `PlanService` (lịch trình dùng snapshot địa điểm giới hạn không lộ ghi chú riêng tư, RSVP, bình chọn, checklist), `TaskService` (đánh dấu hoàn thành 1-click), `ExpenseService` (chia đều/chính xác/tỷ lệ/số phần & tổng hợp số dư ròng).
+- [x] Giao diện `/plans`, `/plans/{id}`, `/tasks`, `/expenses` và cập nhật Sidebar.
+- [x] Bộ Unit, Feature & Security Tests Phase 5 (35/35 tests pass).
 
 ## Phase 6 — Nội dung Cá nhân, Bộ sưu tập & Quà tặng — `[CHƯA BẮT ĐẦU]`
 - Memories, Albums, Timeline, On This Day.

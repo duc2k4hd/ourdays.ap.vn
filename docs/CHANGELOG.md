@@ -4,6 +4,15 @@
 
 ---
 
+## [0.6.0] - 2026-12-17 — Hoàn tất Phase 5 (Kế hoạch đi chơi, Công việc & Chi phí chung)
+
+### Đã thêm
+- Migration `005_create_plans_tasks_and_expenses_tables.php`.
+- `App\Support\Money` xử lý chia tiền chính xác theo minor units + `bcmath` + Largest Remainder Method (không dùng float).
+- `PlanService`, `TaskService`, `ExpenseService`, `PlanningController` và các trang `/plans`, `/plans/{id}`, `/tasks`, `/expenses`.
+- Cơ chế snapshot địa điểm giới hạn khi đưa vào lịch trình chung nhằm bảo vệ tuyệt đối ghi chú và quyền riêng tư của địa điểm gốc.
+- Bộ kiểm thử `MoneySplitTest`, `Phase5PlanningTest` và `Phase5SecurityTest`.
+
 ## [0.5.0] - 2026-12-17 — Hoàn tất Phase 4 (Danh bạ, Sinh nhật, Kỷ niệm, Lịch & Notification Scheduler)
 
 ### Đã thêm
