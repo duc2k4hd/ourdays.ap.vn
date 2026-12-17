@@ -351,5 +351,6 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
 </div>
 
 <script type="module" src="<?= $view->asset('/assets/js/app.js') ?>"></script>
+<script type="module" src="<?= $view->asset('/assets/js/media-lightbox.js') ?>"></script>
 </body>
 </html>

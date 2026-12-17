@@ -17,180 +17,305 @@ $typeBadge = match ($type) {
     'memory' => 'Kỷ niệm',
     default => 'Chia sẻ',
 };
+
+$mediaItems = is_array($item['media'] ?? null) ? $item['media'] : [];
+$photoCount = 0;
+$videoCount = 0;
+$heroMedia = null;
+foreach ($mediaItems as $m) {
+    $isVid = str_starts_with((string) ($m['mime_type'] ?? ''), 'video/');
+    if ($isVid) {
+        $videoCount++;
+    } else {
+        $photoCount++;
+        if ($heroMedia === null) {
+            $heroMedia = $m;
+        }
+    }
+}
+if ($heroMedia === null && $mediaItems !== []) {
+    $heroMedia = $mediaItems[0];
+}
+
+// Tạo link chỉ đường Google Maps thông minh cho Địa điểm
+$mapsUrl = null;
+$addr = '';
+if ($type === 'place') {
+    $addr = implode(', ', array_filter([$item['address_detail'] ?? null, $item['area_name'] ?? null, $item['province_name'] ?? null]));
+    if (!empty($item['google_maps_url'])) {
+        $mapsUrl = (string) $item['google_maps_url'];
+    } elseif ($item['latitude'] !== null && $item['longitude'] !== null) {
+        $mapsUrl = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($item['latitude'] . ',' . $item['longitude']);
+    } elseif ($addr !== '' || $title !== '') {
+        $mapsUrl = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode(trim($title . ' ' . $addr));
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#2563EB">
     <title><?= $view->e($title) ?> — <?= $view->e($appName) ?></title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= $view->asset('/assets/css/tokens.css') ?>">
     <link rel="stylesheet" href="<?= $view->asset('/assets/css/app.css') ?>">
 </head>
-<body style="background:var(--bg, #f8fafc);color:var(--text, #0f172a);">
-<main style="max-width:860px;margin:32px auto;padding:0 16px 48px;">
-    <header style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:24px;padding-bottom:14px;border-bottom:1px solid var(--border, #e2e8f0);">
-        <div>
-            <span class="form-hint" style="text-transform:uppercase;letter-spacing:.05em;font-weight:600;"><?= $view->e($typeBadge) ?> · Chia sẻ công khai</span>
-            <h1 class="page-title" style="margin:4px 0 0;"><?= $view->e($title) ?></h1>
-            <p class="form-hint" style="margin:4px 0 0;">Chia sẻ bởi <strong><?= $view->e($share['owner_name']) ?></strong> · <?= (int) $share['view_count'] ?> lượt xem</p>
+<body class="pub-body">
+<header class="pub-topbar">
+    <div class="pub-topbar-inner">
+        <a href="/login" class="pub-brand">
+            <span class="pub-brand-badge"><?= $view->e(mb_strtoupper(mb_substr($appName, 0, 1, 'UTF-8'), 'UTF-8')) ?></span>
+            <span><?= $view->e($appName) ?></span>
+        </a>
+        <div class="pub-top-actions">
+            <button type="button" class="pub-action-btn" data-native-share data-share-title="<?= $view->ea($title) ?>" style="padding:7px 12px;font-size:13px;">Chia sẻ</button>
+            <a href="/login" class="pub-action-btn pub-action-primary" style="padding:7px 14px;font-size:13px;">Đăng nhập</a>
         </div>
-        <a href="/login" class="btn">Đăng nhập <?= $view->e($appName) ?></a>
-    </header>
+    </div>
+</header>
+
+<main class="pub-container">
+    <?php if ($heroMedia !== null): ?>
+        <?php $heroIsVideo = str_starts_with((string) ($heroMedia['mime_type'] ?? ''), 'video/'); ?>
+        <section class="pub-hero">
+            <?php if ($heroIsVideo): ?>
+                <video muted playsinline preload="metadata">
+                    <source src="/s/<?= $view->ea($token) ?>/media/<?= $view->ea($heroMedia['public_id']) ?>" type="<?= $view->ea($heroMedia['mime_type']) ?>">
+                </video>
+            <?php else: ?>
+                <img src="/s/<?= $view->ea($token) ?>/media/<?= $view->ea($heroMedia['public_id']) ?>" alt="<?= $view->ea($title) ?>">
+            <?php endif; ?>
+            <div class="pub-hero-overlay">
+                <span class="pub-hero-badge"><?= $view->e($typeBadge) ?> · Công khai</span>
+                <h1 class="pub-hero-title"><?= $view->e($title) ?></h1>
+                <p class="pub-hero-sub">
+                    <?php if ($addr !== ''): ?><span>📍 <?= $view->e($addr) ?></span><?php endif; ?>
+                    <?php if ($type === 'memory' && !empty($item['memory_date'])): ?><span>📅 <?= $view->e($item['memory_date']) ?></span><?php endif; ?>
+                    <span>👤 <?= $view->e($share['owner_name']) ?></span>
+                    <span>👁 <?= (int) $share['view_count'] ?> lượt xem</span>
+                </p>
+            </div>
+            <button type="button" class="pub-hero-allbtn" data-open-gallery="public-gallery">
+                Xem toàn màn hình (<?= count($mediaItems) ?>)
+            </button>
+        </section>
+    <?php else: ?>
+        <section class="pub-header-card">
+            <span class="pub-pill pub-pill-accent" style="margin-bottom:10px;"><?= $view->e($typeBadge) ?> · Chia sẻ công khai</span>
+            <h1 style="margin:0 0 8px;font-size:clamp(22px,4vw,30px);line-height:1.25;"><?= $view->e($title) ?></h1>
+            <p class="form-hint" style="margin:0;">
+                Chia sẻ bởi <strong><?= $view->e($share['owner_name']) ?></strong> · <?= (int) $share['view_count'] ?> lượt xem
+            </p>
+        </section>
+    <?php endif; ?>
 
     <?php if ($type === 'place'): ?>
-        <ul class="flat-list" style="margin-bottom:24px;">
-            <?php if (!empty($item['category_name'])): ?>
-                <li class="flat-list-item"><span class="form-hint">Danh mục</span><span><?= $view->e($item['category_name']) ?></span></li>
-            <?php endif; ?>
-            <?php $addr = implode(', ', array_filter([$item['address_detail'] ?? null, $item['area_name'] ?? null, $item['province_name'] ?? null])); ?>
-            <?php if ($addr !== ''): ?>
-                <li class="flat-list-item"><span class="form-hint">Địa chỉ</span><span><?= $view->e($addr) ?></span></li>
-            <?php endif; ?>
-            <?php if (!empty($item['price_range'])): ?>
-                <li class="flat-list-item"><span class="form-hint">Khoảng giá</span><span><?= $view->e($priceRanges[$item['price_range']] ?? $item['price_range']) ?></span></li>
-            <?php endif; ?>
-            <?php if (!empty($item['personal_rating'])): ?>
-                <li class="flat-list-item"><span class="form-hint">Đánh giá</span><span><?= (int) $item['personal_rating'] ?> / 5 sao</span></li>
-            <?php endif; ?>
-            <?php if (!empty($item['google_maps_url'])): ?>
-                <li class="flat-list-item"><span class="form-hint">Bản đồ</span><a href="<?= $view->eu($item['google_maps_url']) ?>" target="_blank" rel="noopener noreferrer">Mở Google Maps</a></li>
-            <?php endif; ?>
-        </ul>
+        <section class="pub-card">
+            <div class="pub-pills">
+                <?php if (!empty($item['category_name'])): ?>
+                    <span class="pub-pill pub-pill-accent">🏷 <?= $view->e($item['category_name']) ?></span>
+                <?php endif; ?>
+                <?php if (!empty($item['price_range'])): ?>
+                    <span class="pub-pill">💰 <?= $view->e($priceRanges[$item['price_range']] ?? $item['price_range']) ?></span>
+                <?php endif; ?>
+                <?php if (!empty($item['personal_rating'])): ?>
+                    <span class="pub-pill pub-pill-star">★ <?= (int) $item['personal_rating'] ?> / 5</span>
+                <?php endif; ?>
+                <?php if ($addr !== ''): ?>
+                    <span class="pub-pill">📍 <?= $view->e($addr) ?></span>
+                <?php endif; ?>
+            </div>
+
+            <div class="pub-actions-row">
+                <?php if ($mapsUrl !== null): ?>
+                    <a href="<?= $view->eu($mapsUrl) ?>" target="_blank" rel="noopener noreferrer" class="pub-action-btn pub-action-primary">📍 Chỉ đường Google Maps</a>
+                <?php endif; ?>
+                <?php if (!empty($item['phone'])): ?>
+                    <a href="tel:<?= $view->ea(preg_replace('/[^0-9+]/', '', (string) $item['phone'])) ?>" class="pub-action-btn">📞 <?= $view->e($item['phone']) ?></a>
+                <?php endif; ?>
+                <?php if (!empty($item['website_url'])): ?>
+                    <a href="<?= $view->eu($item['website_url']) ?>" target="_blank" rel="noopener noreferrer" class="pub-action-btn">🌐 Website</a>
+                <?php endif; ?>
+                <button type="button" class="pub-action-btn" data-copy-url>🔗 Sao chép link</button>
+            </div>
+        </section>
 
         <?php if (!empty($item['short_description']) || !empty($item['detailed_notes'])): ?>
-            <section style="margin-bottom:24px;">
-                <h2 class="section-heading">Giới thiệu &amp; Ghi chú</h2>
+            <section class="pub-card">
+                <h2 class="pub-card-title">Giới thiệu &amp; Cảm nhận</h2>
                 <?php if (!empty($item['short_description'])): ?>
-                    <p style="font-weight:500;margin:0 0 8px;"><?= $view->e($item['short_description']) ?></p>
+                    <p style="font-size:15px;font-weight:600;margin:0 0 8px;line-height:1.6;"><?= $view->e($item['short_description']) ?></p>
                 <?php endif; ?>
                 <?php if (!empty($item['detailed_notes'])): ?>
-                    <p style="white-space:pre-line;color:var(--text-secondary);margin:0;"><?= $view->e($item['detailed_notes']) ?></p>
+                    <p style="font-size:15px;white-space:pre-line;color:#334155;margin:0;line-height:1.7;"><?= $view->e($item['detailed_notes']) ?></p>
                 <?php endif; ?>
-            </section>
-        <?php endif; ?>
-
-        <?php if (!empty($item['media'])): ?>
-            <section>
-                <h2 class="section-heading">Ảnh &amp; Video (<?= count($item['media']) ?>)</h2>
-                <div class="media-grid">
-                    <?php foreach ($item['media'] as $m): ?>
-                        <?php $isVideo = str_starts_with((string) ($m['mime_type'] ?? ''), 'video/'); ?>
-                        <?php if ($isVideo): ?>
-                            <div class="media-tile" style="padding:0;overflow:hidden;background:#0f172a;">
-                                <video controls preload="metadata" style="width:100%;height:100%;object-fit:cover;display:block;">
-                                    <source src="/s/<?= $view->ea($token) ?>/media/<?= $view->ea($m['public_id']) ?>" type="<?= $view->ea($m['mime_type']) ?>">
-                                </video>
-                            </div>
-                        <?php else: ?>
-                            <a href="/s/<?= $view->ea($token) ?>/media/<?= $view->ea($m['public_id']) ?>" target="_blank" rel="noopener" class="media-tile">
-                                <img src="/s/<?= $view->ea($token) ?>/media/<?= $view->ea($m['public_id']) ?>?size=thumb" alt="<?= $view->ea($m['original_name']) ?>" loading="lazy">
-                            </a>
-                        <?php endif; ?>
-                    <?php endforeach; ?>
-                </div>
             </section>
         <?php endif; ?>
 
     <?php elseif ($type === 'plan'): ?>
         <?php $startDateObj = !empty($item['start_date']) ? new DateTimeImmutable((string) $item['start_date']) : null; ?>
-        <ul class="flat-list" style="margin-bottom:24px;">
-            <li class="flat-list-item">
-                <span class="form-hint">Hình thức</span>
-                <span><?= $view->e($planTypes[$item['plan_type'] ?? 'solo'] ?? 'Kế hoạch') ?> · <?= (int) ($item['members_count'] ?? 1) ?> thành viên</span>
-            </li>
-            <li class="flat-list-item">
-                <span class="form-hint">Thời gian</span>
-                <span>
-                    <?= $view->e($item['duration_label'] ?? '') ?>
-                    <?php if (!empty($item['start_date'])): ?>
-                        (<?= $view->e($item['start_date']) ?><?php if (!empty($item['end_date']) && $item['end_date'] !== $item['start_date']): ?> → <?= $view->e($item['end_date']) ?><?php endif; ?>)
-                    <?php endif; ?>
-                    <?php if (!empty($item['start_time'])): ?> lúc <?= $view->e(substr((string) $item['start_time'], 0, 5)) ?><?php endif; ?>
-                </span>
-            </li>
+        <section class="pub-card">
+            <div class="pub-pills">
+                <span class="pub-pill pub-pill-accent">👥 <?= $view->e($planTypes[$item['plan_type'] ?? 'solo'] ?? 'Kế hoạch') ?> (<?= (int) ($item['members_count'] ?? 1) ?> người)</span>
+                <?php if (!empty($item['duration_label'])): ?>
+                    <span class="pub-pill">🗓 <?= $view->e($item['duration_label']) ?></span>
+                <?php endif; ?>
+                <?php if (!empty($item['start_date'])): ?>
+                    <span class="pub-pill">
+                        📅 <?= $view->e($item['start_date']) ?><?php if (!empty($item['end_date']) && $item['end_date'] !== $item['start_date']): ?> → <?= $view->e($item['end_date']) ?><?php endif; ?>
+                        <?php if (!empty($item['start_time'])): ?> · <?= $view->e(substr((string) $item['start_time'], 0, 5)) ?><?php endif; ?>
+                    </span>
+                <?php endif; ?>
+                <?php if (!empty($item['budget_amount'])): ?>
+                    <span class="pub-pill pub-pill-star">💰 <?= number_format((float) $item['budget_amount'], 0, ',', '.') ?>₫</span>
+                <?php endif; ?>
+            </div>
+
             <?php if (!empty($item['transport_notes'])): ?>
-                <li class="flat-list-item"><span class="form-hint">Tập trung / Phương tiện</span><span><?= $view->e($item['transport_notes']) ?></span></li>
-            <?php endif; ?>
-            <?php if (!empty($item['budget_amount'])): ?>
-                <li class="flat-list-item"><span class="form-hint">Ngân sách dự kiến</span><span><?= number_format((float) $item['budget_amount'], 0, ',', '.') ?>₫</span></li>
+                <p style="margin:0 0 8px;font-size:14px;color:#334155;"><strong>Tập trung / Phương tiện:</strong> <?= $view->e($item['transport_notes']) ?></p>
             <?php endif; ?>
             <?php if (!empty($item['description'])): ?>
-                <li class="flat-list-item"><span class="form-hint">Mô tả</span><span style="white-space:pre-line;"><?= $view->e($item['description']) ?></span></li>
+                <p style="margin:0 0 14px;font-size:15px;white-space:pre-line;color:#334155;line-height:1.65;"><?= $view->e($item['description']) ?></p>
             <?php endif; ?>
-        </ul>
 
-        <section>
-            <h2 class="section-heading">Lịch trình chi tiết (<?= count($item['itinerary'] ?? []) ?> mốc)</h2>
-            <ul class="flat-list">
-                <?php if (empty($item['itinerary'])): ?>
-                    <li class="flat-list-item"><span class="form-hint">Chưa có mốc lịch trình nào.</span></li>
-                <?php else: ?>
+            <div class="pub-actions-row">
+                <button type="button" class="pub-action-btn pub-action-primary" data-native-share data-share-title="<?= $view->ea($title) ?>">📤 Chia sẻ lịch trình</button>
+                <button type="button" class="pub-action-btn" data-copy-url>🔗 Sao chép link</button>
+            </div>
+        </section>
+
+        <section class="pub-card">
+            <h2 class="pub-card-title">Lịch trình chi tiết (<?= count($item['itinerary'] ?? []) ?> mốc)</h2>
+            <?php if (empty($item['itinerary'])): ?>
+                <p class="form-hint" style="margin:0;">Chưa có mốc lịch trình nào.</p>
+            <?php else: ?>
+                <div class="pub-timeline">
                     <?php foreach ($item['itinerary'] as $it): ?>
                         <?php
                         $dayNum = (int) $it['day_number'];
-                        $dayDate = $startDateObj !== null ? ' (' . $startDateObj->modify('+' . max(0, $dayNum - 1) . ' days')->format('d/m/Y') . ')' : '';
+                        $dayDate = $startDateObj !== null ? $startDateObj->modify('+' . max(0, $dayNum - 1) . ' days')->format('d/m') : '';
                         $snap = !empty($it['place_snapshot_json']) ? json_decode((string) $it['place_snapshot_json'], true) : null;
+                        $snapAddr = is_array($snap) ? (string) ($snap['address_detail'] ?? '') : '';
+                        $snapMap = null;
+                        if (is_array($snap) && !empty($snap['latitude']) && !empty($snap['longitude'])) {
+                            $snapMap = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($snap['latitude'] . ',' . $snap['longitude']);
+                        } elseif ($snapAddr !== '') {
+                            $snapMap = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode(trim((string) ($snap['name'] ?? '') . ' ' . $snapAddr));
+                        }
                         ?>
-                        <li class="flat-list-item">
-                            <div>
-                                <div style="font-weight:600;">
-                                    Ngày <?= $dayNum ?><?= $view->e($dayDate) ?>
-                                    <?php if (!empty($it['start_time'])): ?>
-                                        · <?= $view->e(substr((string) $it['start_time'], 0, 5)) ?><?php if (!empty($it['end_time'])): ?>–<?= $view->e(substr((string) $it['end_time'], 0, 5)) ?><?php endif; ?>
-                                    <?php endif; ?>
-                                    : <?= $view->e($it['title']) ?>
-                                </div>
-                                <div class="form-hint">
-                                    <?php if (is_array($snap) && !empty($snap['address_detail'])): ?>Địa chỉ: <?= $view->e($snap['address_detail']) ?> · <?php endif; ?>
-                                    <?= $view->e($it['notes'] ?? '') ?>
-                                </div>
+                        <div class="pub-timeline-item">
+                            <div class="pub-day-badge">
+                                <div>Ngày <?= $dayNum ?></div>
+                                <?php if ($dayDate !== ''): ?><div style="font-size:11px;font-weight:500;opacity:.85;"><?= $view->e($dayDate) ?></div><?php endif; ?>
                             </div>
-                        </li>
+                            <div style="flex:1;min-width:0;">
+                                <div style="font-weight:700;font-size:15px;margin-bottom:4px;"><?= $view->e($it['title']) ?></div>
+                                <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:#475569;margin-bottom:4px;">
+                                    <?php if (!empty($it['start_time'])): ?>
+                                        <span>⏰ <?= $view->e(substr((string) $it['start_time'], 0, 5)) ?><?php if (!empty($it['end_time'])): ?>–<?= $view->e(substr((string) $it['end_time'], 0, 5)) ?><?php endif; ?></span>
+                                    <?php endif; ?>
+                                    <?php if (!empty($it['estimated_cost'])): ?>
+                                        <span>💰 <?= number_format((float) $it['estimated_cost'], 0, ',', '.') ?>₫</span>
+                                    <?php endif; ?>
+                                    <?php if ($snapAddr !== ''): ?>
+                                        <span>📍 <?= $view->e($snapAddr) ?></span>
+                                    <?php endif; ?>
+                                    <?php if ($snapMap !== null): ?>
+                                        <a href="<?= $view->eu($snapMap) ?>" target="_blank" rel="noopener noreferrer" style="color:#2563eb;font-weight:600;">Xem bản đồ</a>
+                                    <?php endif; ?>
+                                </div>
+                                <?php if (!empty($it['notes'])): ?>
+                                    <p style="margin:4px 0 0;font-size:14px;color:#334155;line-height:1.5;"><?= $view->e($it['notes']) ?></p>
+                                <?php endif; ?>
+                            </div>
+                        </div>
                     <?php endforeach; ?>
-                <?php endif; ?>
-            </ul>
+                </div>
+            <?php endif; ?>
         </section>
 
     <?php elseif ($type === 'memory'): ?>
-        <ul class="flat-list" style="margin-bottom:24px;">
-            <li class="flat-list-item"><span class="form-hint">Ngày kỷ niệm</span><span><?= $view->e($item['memory_date'] ?? '') ?></span></li>
-            <?php if (!empty($item['location_text'])): ?>
-                <li class="flat-list-item"><span class="form-hint">Địa điểm</span><span><?= $view->e($item['location_text']) ?></span></li>
-            <?php endif; ?>
-            <?php if (!empty($item['mood'])): ?>
-                <li class="flat-list-item"><span class="form-hint">Cảm xúc</span><span><?= $view->e($item['mood']) ?></span></li>
-            <?php endif; ?>
-        </ul>
-
-        <?php if (!empty($item['content'])): ?>
-            <section style="margin-bottom:24px;line-height:1.7;white-space:pre-line;">
-                <?= $view->e($item['content']) ?>
-            </section>
-        <?php endif; ?>
-
-        <?php if (!empty($item['media'])): ?>
-            <section>
-                <h2 class="section-heading">Ảnh &amp; Video kỷ niệm (<?= count($item['media']) ?>)</h2>
-                <div class="media-grid">
-                    <?php foreach ($item['media'] as $m): ?>
-                        <?php $isVideo = str_starts_with((string) ($m['mime_type'] ?? ''), 'video/'); ?>
-                        <?php if ($isVideo): ?>
-                            <div class="media-tile" style="padding:0;overflow:hidden;background:#0f172a;">
-                                <video controls preload="metadata" style="width:100%;height:100%;object-fit:cover;display:block;">
-                                    <source src="/s/<?= $view->ea($token) ?>/media/<?= $view->ea($m['public_id']) ?>" type="<?= $view->ea($m['mime_type']) ?>">
-                                </video>
-                            </div>
-                        <?php else: ?>
-                            <a href="/s/<?= $view->ea($token) ?>/media/<?= $view->ea($m['public_id']) ?>" target="_blank" rel="noopener" class="media-tile">
-                                <img src="/s/<?= $view->ea($token) ?>/media/<?= $view->ea($m['public_id']) ?>?size=thumb" alt="<?= $view->ea($m['original_name']) ?>" loading="lazy">
-                            </a>
-                        <?php endif; ?>
-                    <?php endforeach; ?>
+        <section class="pub-card">
+            <div class="pub-pills">
+                <span class="pub-pill pub-pill-accent">📅 <?= $view->e($item['memory_date'] ?? '') ?></span>
+                <?php if (!empty($item['location_text'])): ?>
+                    <span class="pub-pill">📍 <?= $view->e($item['location_text']) ?></span>
+                <?php endif; ?>
+                <?php if (!empty($item['mood'])): ?>
+                    <span class="pub-pill pub-pill-star">✨ <?= $view->e($item['mood']) ?></span>
+                <?php endif; ?>
+            </div>
+            <?php if (!empty($item['content'])): ?>
+                <div style="font-size:15px;line-height:1.8;white-space:pre-line;color:#1e293b;margin-bottom:16px;">
+                    <?= $view->e($item['content']) ?>
                 </div>
-            </section>
-        <?php endif; ?>
+            <?php endif; ?>
+            <div class="pub-actions-row">
+                <button type="button" class="pub-action-btn pub-action-primary" data-native-share data-share-title="<?= $view->ea($title) ?>">📤 Chia sẻ kỷ niệm</button>
+                <button type="button" class="pub-action-btn" data-copy-url>🔗 Sao chép link</button>
+            </div>
+        </section>
+    <?php endif; ?>
+
+    <?php if ($mediaItems !== []): ?>
+        <section class="pub-card">
+            <div class="pub-card-title">
+                <span>Ảnh &amp; Video (<?= count($mediaItems) ?>)</span>
+                <?php if ($photoCount > 0 && $videoCount > 0): ?>
+                    <div class="pub-filter-tabs" data-filter-bar>
+                        <button type="button" class="pub-filter-tab is-active" data-media-filter="all">Tất cả (<?= count($mediaItems) ?>)</button>
+                        <button type="button" class="pub-filter-tab" data-media-filter="image">Ảnh (<?= $photoCount ?>)</button>
+                        <button type="button" class="pub-filter-tab" data-media-filter="video">Video (<?= $videoCount ?>)</button>
+                    </div>
+                <?php endif; ?>
+            </div>
+            <p class="form-hint" style="margin:-6px 0 14px;">Bấm vào bất kỳ ảnh hoặc video nào để xem toàn màn hình sắc nét (hỗ trợ vuốt chuyển trên điện thoại).</p>
+
+            <div class="pub-gallery">
+                <?php foreach ($mediaItems as $m): ?>
+                    <?php
+                    $isVideo = str_starts_with((string) ($m['mime_type'] ?? ''), 'video/');
+                    $fullSrc = '/s/' . $token . '/media/' . $m['public_id'];
+                    $thumbSrc = $fullSrc . '?size=thumb';
+                    ?>
+                    <a href="<?= $view->ea($fullSrc) ?>"
+                       class="media-tile"
+                       data-media-kind="<?= $isVideo ? 'video' : 'image' ?>"
+                       data-lightbox-group="public-gallery"
+                       data-lightbox-src="<?= $view->ea($fullSrc) ?>"
+                       data-lightbox-type="<?= $isVideo ? 'video' : 'image' ?>"
+                       data-lightbox-mime="<?= $view->ea($m['mime_type'] ?? '') ?>"
+                       data-lightbox-caption="<?= $view->ea($m['original_name'] ?? '') ?>">
+                        <?php if ($isVideo): ?>
+                            <video muted playsinline preload="metadata">
+                                <source src="<?= $view->ea($fullSrc) ?>" type="<?= $view->ea($m['mime_type']) ?>">
+                            </video>
+                            <span class="media-video-badge">▶ Video</span>
+                            <span class="media-play-center"><span class="media-play-circle">▶</span></span>
+                        <?php else: ?>
+                            <img src="<?= $view->ea($thumbSrc) ?>" alt="<?= $view->ea($m['original_name'] ?? $title) ?>" loading="lazy">
+                        <?php endif; ?>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+        </section>
     <?php endif; ?>
 </main>
+
+<!-- Thanh hành động cố định dưới đáy cho Mobile (trải nghiệm như App) -->
+<nav class="pub-mobile-bar" aria-label="Thao tác nhanh">
+    <?php if ($mapsUrl !== null): ?>
+        <a href="<?= $view->eu($mapsUrl) ?>" target="_blank" rel="noopener noreferrer" class="pub-action-btn pub-action-primary">📍 Chỉ đường</a>
+    <?php elseif ($mediaItems !== []): ?>
+        <button type="button" class="pub-action-btn pub-action-primary" data-open-gallery="public-gallery">🖼 Xem toàn màn hình</button>
+    <?php endif; ?>
+    <button type="button" class="pub-action-btn" data-native-share data-share-title="<?= $view->ea($title) ?>">📤 Chia sẻ</button>
+</nav>
+
+<script type="module" src="<?= $view->asset('/assets/js/media-lightbox.js') ?>"></script>
 </body>
 </html>

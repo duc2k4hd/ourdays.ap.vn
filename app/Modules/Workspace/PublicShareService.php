@@ -308,7 +308,7 @@ final class PublicShareService
     private function loadPublicPlace(int $resourceId): ?array
     {
         $place = $this->db->fetchOne(
-            'SELECT p.id, p.name, p.address_detail, p.latitude, p.longitude, p.google_maps_url, p.website_url,
+            'SELECT p.id, p.name, p.address_detail, p.latitude, p.longitude, p.google_maps_url, p.website_url, p.phone,
                     p.price_range, p.personal_rating, p.short_description, p.detailed_notes, p.visit_status, p.business_status,
                     c.name AS category_name, prov.name AS province_name, area.name AS area_name
              FROM places p

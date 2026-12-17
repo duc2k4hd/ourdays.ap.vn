@@ -74,18 +74,28 @@
     <?php if ($mediaList !== []): ?>
         <div class="media-grid" style="margin-bottom:16px;">
             <?php foreach ($mediaList as $m): ?>
-                <?php $isVideo = str_starts_with((string) ($m['mime_type'] ?? ''), 'video/'); ?>
-                <?php if ($isVideo): ?>
-                    <div class="media-tile" style="padding:0;overflow:hidden;background:#0f172a;">
-                        <video controls preload="metadata" style="width:100%;height:100%;object-fit:cover;display:block;">
-                            <source src="/media/<?= $view->ea($m['public_id']) ?>" type="<?= $view->ea($m['mime_type']) ?>">
+                <?php
+                $isVideo = str_starts_with((string) ($m['mime_type'] ?? ''), 'video/');
+                $fullSrc = '/media/' . $m['public_id'];
+                ?>
+                <a href="<?= $view->ea($fullSrc) ?>"
+                   class="media-tile"
+                   data-media-kind="<?= $isVideo ? 'video' : 'image' ?>"
+                   data-lightbox-group="place-gallery"
+                   data-lightbox-src="<?= $view->ea($fullSrc) ?>"
+                   data-lightbox-type="<?= $isVideo ? 'video' : 'image' ?>"
+                   data-lightbox-mime="<?= $view->ea($m['mime_type'] ?? '') ?>"
+                   data-lightbox-caption="<?= $view->ea($m['original_name'] ?? '') ?>">
+                    <?php if ($isVideo): ?>
+                        <video muted playsinline preload="metadata">
+                            <source src="<?= $view->ea($fullSrc) ?>" type="<?= $view->ea($m['mime_type']) ?>">
                         </video>
-                    </div>
-                <?php else: ?>
-                    <a href="/media/<?= $view->ea($m['public_id']) ?>" target="_blank" rel="noopener" class="media-tile">
-                        <img src="/media/<?= $view->ea($m['public_id']) ?>?size=thumb" alt="<?= $view->ea($m['original_name']) ?>" loading="lazy">
-                    </a>
-                <?php endif; ?>
+                        <span class="media-video-badge">▶ Video</span>
+                        <span class="media-play-center"><span class="media-play-circle">▶</span></span>
+                    <?php else: ?>
+                        <img src="<?= $view->ea($fullSrc) ?>?size=thumb" alt="<?= $view->ea($m['original_name']) ?>" loading="lazy">
+                    <?php endif; ?>
+                </a>
             <?php endforeach; ?>
         </div>
     <?php endif; ?>
