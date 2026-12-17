@@ -222,4 +222,20 @@ final class ApiPlaceController
 
         return Response::api(true, 'OK', data: $dups, requestId: $reqId);
     }
+
+    public function parseMapsUrl(Request $request): Response
+    {
+        $reqId = (string) ($request->attribute('request_id') ?? '');
+        $url = trim((string) $request->input('url', ''));
+        if ($url === '') {
+            return Response::api(false, 'Vui lòng cung cấp link Google Maps.', status: 422, requestId: $reqId);
+        }
+
+        $parsed = \App\Support\GoogleMapsParser::extractCoordinates($url, true);
+        if ($parsed === null) {
+            return Response::api(false, 'Không trích xuất được tọa độ từ link Google Maps này.', status: 422, requestId: $reqId);
+        }
+
+        return Response::api(true, 'Đã lấy tọa độ thành công.', data: $parsed, requestId: $reqId);
+    }
 }

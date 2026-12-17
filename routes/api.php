@@ -24,6 +24,7 @@ return static function (Router $router): void {
         // Places API
         $r->get('/places', [ApiPlaceController::class, 'index']);
         $r->post('/places', [ApiPlaceController::class, 'store']);
+        $r->post('/places/parse-maps-url', [ApiPlaceController::class, 'parseMapsUrl']);
         $r->post('/places/check-duplicates', [ApiPlaceController::class, 'checkDuplicates']);
         $r->post('/places/bulk', [ApiPlaceController::class, 'bulkUpdate']);
         $r->get('/places/{id}', [ApiPlaceController::class, 'show']);

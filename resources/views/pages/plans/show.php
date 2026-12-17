@@ -229,14 +229,28 @@ $startDateObj = !empty($plan['start_date']) ? new DateTimeImmutable((string) $pl
                         <label class="form-label" for="new_place_address">Địa chỉ chi tiết</label>
                         <input class="form-input" id="new_place_address" name="new_place_address" type="text" maxlength="255">
                     </div>
+                    <div class="form-group">
+                        <label class="form-label" for="new_place_google_maps_url">Link Google Maps (tự động lấy tọa độ)</label>
+                        <input class="form-input"
+                               id="new_place_google_maps_url"
+                               name="new_place_google_maps_url"
+                               type="url"
+                               maxlength="500"
+                               placeholder="Dán link Google Maps (maps.app.goo.gl/... hoặc google.com/maps/...)"
+                               data-maps-autofill
+                               data-lat-target="#new_place_latitude"
+                               data-lng-target="#new_place_longitude"
+                               data-status-target="#newPlaceMapsStatus">
+                        <div id="newPlaceMapsStatus" class="form-hint" style="margin-top:4px;font-weight:500;"></div>
+                    </div>
                     <div class="form-row-2">
                         <div class="form-group">
-                            <label class="form-label" for="new_place_latitude">Vĩ độ (Latitude)</label>
-                            <input class="form-input" id="new_place_latitude" name="new_place_latitude" type="text" placeholder="11.9404">
+                            <label class="form-label" for="new_place_latitude">Vĩ độ (tự động điền)</label>
+                            <input class="form-input" id="new_place_latitude" name="new_place_latitude" type="text" placeholder="Tự động điền...">
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="new_place_longitude">Kinh độ (Longitude)</label>
-                            <input class="form-input" id="new_place_longitude" name="new_place_longitude" type="text" placeholder="108.4583">
+                            <label class="form-label" for="new_place_longitude">Kinh độ (tự động điền)</label>
+                            <input class="form-input" id="new_place_longitude" name="new_place_longitude" type="text" placeholder="Tự động điền...">
                         </div>
                     </div>
                     <div class="form-row-2">
@@ -253,10 +267,6 @@ $startDateObj = !empty($plan['start_date']) ? new DateTimeImmutable((string) $pl
                             <label class="form-label" for="new_place_phone">Số điện thoại</label>
                             <input class="form-input" id="new_place_phone" name="new_place_phone" type="text" maxlength="40">
                         </div>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="new_place_google_maps_url">Link Google Maps</label>
-                        <input class="form-input" id="new_place_google_maps_url" name="new_place_google_maps_url" type="url" maxlength="500" placeholder="https://maps.google.com/...">
                     </div>
                     <div class="form-group">
                         <label class="form-label" for="new_place_short_description">Mô tả ngắn</label>
@@ -298,3 +308,5 @@ $startDateObj = !empty($plan['start_date']) ? new DateTimeImmutable((string) $pl
     require dirname(__DIR__, 2) . '/partials/share_panel.php';
     ?>
 <?php endif; ?>
+
+<script type="module" src="<?= $view->asset('/assets/js/maps-autofill.js') ?>"></script>

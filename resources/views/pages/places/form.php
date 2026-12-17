@@ -79,16 +79,35 @@ $actionUrl = $isEdit ? '/places/' . $place['public_id'] : '/places';
         <input class="form-input" id="address_detail" name="address_detail" type="text" maxlength="255" value="<?= $view->ea($place['address_detail'] ?? '') ?>">
     </div>
 
-    <div class="form-row-2">
-        <div class="form-group">
-            <label class="form-label" for="latitude">Vĩ độ (Latitude)</label>
-            <input class="form-input" id="latitude" name="latitude" type="text" value="<?= $view->ea($place['latitude'] ?? '') ?>" placeholder="20.8449">
-        </div>
-        <div class="form-group">
-            <label class="form-label" for="longitude">Kinh độ (Longitude)</label>
-            <input class="form-input" id="longitude" name="longitude" type="text" value="<?= $view->ea($place['longitude'] ?? '') ?>" placeholder="106.6881">
-        </div>
+    <div class="form-group">
+        <label class="form-label" for="google_maps_url">Link Google Maps (dán link vào đây — tự động lấy tọa độ chính xác)</label>
+        <input class="form-input"
+               id="google_maps_url"
+               name="google_maps_url"
+               type="url"
+               maxlength="500"
+               value="<?= $view->ea($place['google_maps_url'] ?? '') ?>"
+               placeholder="Dán link từ app Google Maps (maps.app.goo.gl/... hoặc google.com/maps/...)"
+               data-maps-autofill
+               data-lat-target="#latitude"
+               data-lng-target="#longitude"
+               data-status-target="#mapsParseStatus">
+        <div id="mapsParseStatus" class="form-hint" style="margin-top:4px;font-weight:500;"></div>
     </div>
+
+    <details style="border:1px solid var(--border-subtle, #e2e8f0);border-radius:12px;padding:10px 14px;"<?= (!empty($place['latitude']) || !empty($place['longitude'])) ? ' open' : '' ?>>
+        <summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--text-secondary);">Tọa độ bản đồ (tự động điền từ link Google Maps — bấm để xem/sửa tay)</summary>
+        <div class="form-row-2" style="margin-top:10px;">
+            <div class="form-group">
+                <label class="form-label" for="latitude">Vĩ độ (Latitude)</label>
+                <input class="form-input" id="latitude" name="latitude" type="text" value="<?= $view->ea($place['latitude'] ?? '') ?>" placeholder="Tự động điền...">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="longitude">Kinh độ (Longitude)</label>
+                <input class="form-input" id="longitude" name="longitude" type="text" value="<?= $view->ea($place['longitude'] ?? '') ?>" placeholder="Tự động điền...">
+            </div>
+        </div>
+    </details>
 
     <div class="form-row-2">
         <div class="form-group">
@@ -112,11 +131,6 @@ $actionUrl = $isEdit ? '/places/' . $place['public_id'] : '/places';
     </div>
 
     <div class="form-group">
-        <label class="form-label" for="google_maps_url">Link Google Maps</label>
-        <input class="form-input" id="google_maps_url" name="google_maps_url" type="url" maxlength="500" value="<?= $view->ea($place['google_maps_url'] ?? '') ?>" placeholder="https://maps.google.com/...">
-    </div>
-
-    <div class="form-group">
         <label class="form-label" for="short_description">Mô tả ngắn</label>
         <input class="form-input" id="short_description" name="short_description" type="text" maxlength="500" value="<?= $view->ea($place['short_description'] ?? '') ?>">
     </div>
@@ -137,3 +151,5 @@ $actionUrl = $isEdit ? '/places/' . $place['public_id'] : '/places';
         <a href="/places" class="btn">Hủy</a>
     </div>
 </form>
+
+<script type="module" src="<?= $view->asset('/assets/js/maps-autofill.js') ?>"></script>

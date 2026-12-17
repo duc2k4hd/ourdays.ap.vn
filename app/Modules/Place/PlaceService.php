@@ -70,6 +70,20 @@ final class PlaceService
         $visibility = in_array($rawVis, ['workspace', 'private'], true) ? $rawVis : 'workspace';
         $now = gmdate('Y-m-d H:i:s');
 
+        $gmapUrl = $this->sanitizeHttpUrl($input['google_maps_url'] ?? null);
+        $lat = isset($input['latitude']) && $input['latitude'] !== '' ? (float) $input['latitude'] : null;
+        $lng = isset($input['longitude']) && $input['longitude'] !== '' ? (float) $input['longitude'] : null;
+        if (($lat === null || $lng === null) && $gmapUrl !== null) {
+            $parsed = \App\Support\GoogleMapsParser::extractCoordinates($gmapUrl, true);
+            if ($parsed !== null) {
+                $lat = $parsed['latitude'];
+                $lng = $parsed['longitude'];
+            }
+        }
+        $input['latitude'] = $lat;
+        $input['longitude'] = $lng;
+        $input['google_maps_url'] = $gmapUrl;
+
         $result = $this->db->transaction(function (Database $db) use ($workspaceId, $actorId, $name, $normName, $slug, $address, $normAddr, $visibility, $input, $now): array {
             $resourceId = $this->sharing->registerResource($workspaceId, $actorId, 'place', $visibility, $name);
 
@@ -193,6 +207,18 @@ final class PlaceService
             'planned_visit_date' => 'str',
             'source_label' => 'str',
         ];
+
+        // Nếu dán link Google Maps mà bỏ trống tọa độ -> tự động trích xuất tọa độ trên server
+        $gmapInput = isset($input['google_maps_url']) ? $this->sanitizeHttpUrl($input['google_maps_url']) : null;
+        $latBlank = !isset($input['latitude']) || $input['latitude'] === '' || $input['latitude'] === null;
+        $lngBlank = !isset($input['longitude']) || $input['longitude'] === '' || $input['longitude'] === null;
+        if ($gmapInput !== null && ($latBlank || $lngBlank)) {
+            $parsed = \App\Support\GoogleMapsParser::extractCoordinates($gmapInput, true);
+            if ($parsed !== null) {
+                $input['latitude'] = $parsed['latitude'];
+                $input['longitude'] = $parsed['longitude'];
+            }
+        }
 
         foreach ($directMap as $field => $type) {
             if (!array_key_exists($field, $input)) {
