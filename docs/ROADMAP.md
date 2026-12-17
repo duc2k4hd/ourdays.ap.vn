@@ -5,19 +5,18 @@ Mỗi giai đoạn (Phase) phải đạt trạng thái **chạy được thực 
 ---
 
 ## Phase 0 — Phân tích & Thiết kế Nền tảng — `[ĐÃ HOÀN THÀNH]`
-- [x] Khảo sát mã nguồn hiện tại và môi trường (PHP 8.4.4, Composer 2.8.6, extensions).
-- [x] Hoàn thiện 13 tài liệu phân tích & thiết kế trong `docs/` (`PRODUCT_REQUIREMENTS`, `ARCHITECTURE`, `DATABASE`, `ERD`, `PERMISSIONS`, `SECURITY`, `THREAT_MODEL`, `DESIGN_SYSTEM`, `API`, `DEPLOYMENT`, `TESTING`, `ROADMAP`, `CHANGELOG`).
-- [ ] **Chờ phê duyệt trước Phase 1**: Phê duyệt danh sách gói Composer (`vlucas/phpdotenv`, `firebase/php-jwt`, `monolog/monolog`, `phpunit/phpunit`) và cấu hình CSDL cục bộ.
+- [x] Khảo sát mã nguồn hiện tại và môi trường (PHP 8.4.4, Composer 2.8.6, các extension lõi).
+- [x] Hoàn thiện 13 tài liệu phân tích & thiết kế trong `docs/`.
 
-## Phase 1 — Foundation (Lõi PHP MVC, Bảo mật, Google Auth & App Shell) — `[CHƯA BẮT ĐẦU]`
-- Cấu trúc dự án PHP MVC Modular Monolith, PSR-4 autoloading, `.env.example`.
-- Core: `Application`, `Container`, `Router`, `Request`, `Response`, `Database` (PDO), `Session` (DB-backed), `View` (auto-escape), `ExceptionHandler` (kèm `request_id`).
-- Middleware: `RequestId`, `SecurityHeaders` (CSP nonce), `Csrf`, `RateLimit`, `Auth`.
-- Migration nhóm Identity (`users`, `user_identities`, `user_settings`, `user_sessions`, `login_history`) và trình chạy migration CLI (`bin/migrate.php`).
-- Google OAuth 2.0 + OIDC + PKCE (`/login`, `/auth/google`, `/auth/google/callback`, `/logout`).
-- Quản lý hồ sơ người dùng (`/settings/profile`, `/settings/security`, `/settings/appearance`).
-- Design System CSS Tokens (Light/Dark) + App Shell Desktop (Sidebar, Topbar) & Mobile (Bottom Nav, Drawer) + Reusable Components nền tảng.
-- Bộ Unit & Security Tests cho lõi, CSRF, Session và OAuth flow.
+## Phase 1 — Foundation (Lõi PHP MVC, Bảo mật, Google Auth & App Shell) — `[ĐÃ HOÀN THÀNH]`
+- [x] Cấu trúc dự án PHP MVC Modular Monolith, PSR-4 autoloading, `.env.example`, `composer.json` (0 lỗ hổng `composer audit`).
+- [x] Core: `Application`, `Container`, `Router`, `Request`, `Response`, `Database` (PDO), `Session` (DB-backed), `View` (auto-escape), `ExceptionHandler` (kèm `request_id`), `FileCache`/`ArrayCache`.
+- [x] Middleware: `RequestId`, `SecurityHeaders` (CSP nonce), `Session`, `Csrf`, `RateLimit`, `Auth`.
+- [x] Migration `001_create_identity_tables.php` và trình chạy `bin/migrate.php` (hỗ trợ `up` và `rollback`).
+- [x] Google OAuth 2.0 + OIDC + PKCE (`/login`, `/auth/google`, `/auth/google/callback`, `/logout`).
+- [x] Quản lý hồ sơ, phiên đăng nhập và giao diện (`/settings/profile`, `/settings/security`, `/settings/appearance`, `/api/v1/me*`).
+- [x] Design System CSS Tokens (Light/Dark) + App Shell Desktop & Mobile theo wireframe.
+- [x] Bộ Unit, Feature & Security Tests (12/12 tests, 86 assertions pass).
 
 ## Phase 2 — Workspace & Authorization (Cốt lõi Phân quyền) — `[CHƯA BẮT ĐẦU]`
 - Migration: `workspaces`, `permissions`, `workspace_roles`, `workspace_role_permissions`, `workspace_members`, `workspace_invitations`, `resources`, `resource_permissions`, `audit_logs`, `security_logs`.

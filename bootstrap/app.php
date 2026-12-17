@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Contracts\CacheInterface;
+use App\Core\Application;
+use App\Core\ArrayCache;
+use App\Core\Config;
+use App\Core\Container;
+use App\Core\Database;
+use App\Core\ExceptionHandler;
+use App\Core\FileCache;
+use App\Core\Router;
+use App\Core\Session;
+use App\Core\View;
+use App\Http\Controllers\HomeController;
+use App\Http\Middleware\AuthMiddleware;
+use App\Http\Middleware\CsrfMiddleware;
+use App\Http\Middleware\RateLimitMiddleware;
+use App\Http\Middleware\RequestIdMiddleware;
+use App\Http\Middleware\SecurityHeadersMiddleware;
+use App\Http\Middleware\SessionMiddleware;
+use App\Modules\Auth\AuthController;
+use App\Modules\Auth\AuthService;
+use App\Modules\Auth\GoogleOidcClient;
+use App\Modules\Auth\GoogleOidcClientInterface;
+use App\Modules\User\ApiMeController;
+use App\Modules\User\ProfileController;
+use App\Modules\User\UserRepository;
+use Dotenv\Dotenv;
+use Monolog\Handler\StreamHandler;
+use Monolog\Level;
+use Monolog\Logger;
+use Psr\Log\LoggerInterface;
+
+return static function (string $rootDir, ?Database $overrideDb = null, ?CacheInterface $overrideCache = null, ?GoogleOidcClientInterface $overrideOidc = null): Application {
+    if (is_file($rootDir . '/.env') && ($_ENV['APP_ENV'] ?? '') !== 'testing') {
+        Dotenv::createImmutable($rootDir)->safeLoad();
+    }
+
+    $config = Config::loadFromDirectory($rootDir . '/config');
+    date_default_timezone_set((string) $config->get('app.timezone', 'Asia/Ho_Chi_Minh'));
+
+    $container = new Container();
+    $container->instance(Config::class, $config);
+
+    $container->singleton(LoggerInterface::class, static function () use ($rootDir, $config): LoggerInterface {
+        $logger = new Logger('app');
+        $logFile = $rootDir . '/storage/logs/app-' . gmdate('Y-m-d') . '.log';
+        $level = $config->get('app.debug') ? Level::Debug : Level::Warning;
+        $logger->pushHandler(new StreamHandler($logFile, $level));
+        return $logger;
+    });
+
+    if ($overrideDb !== null) {
+        $container->instance(Database::class, $overrideDb);
+    } else {
+        $container->singleton(Database::class, static fn (Container $c): Database => new Database((array) $c->get(Config::class)->get('database', [])));
+    }
+
+    if ($overrideCache !== null) {
+        $container->instance(CacheInterface::class, $overrideCache);
+    } else {
+        $container->singleton(CacheInterface::class, static function (Container $c): CacheInterface {
+            $cfg = $c->get(Config::class);
+            if ($cfg->get('app.env') === 'testing') {
+                return new ArrayCache();
+            }
+            return new FileCache((string) $cfg->get('security.cache.path'));
+        });
+    }
+
+    $container->singleton(View::class, static fn (): View => new View($rootDir . '/resources/views'));
+    $container->singleton(Session::class, static fn (Container $c): Session => new Session($c->get(Database::class), $c->get(Config::class)));
+    $container->singleton(ExceptionHandler::class, static fn (Container $c): ExceptionHandler => new ExceptionHandler($c->get(Config::class), $c->get(View::class), $c->get(LoggerInterface::class)));
+
+    // Repositories & Services
+    $container->singleton(UserRepository::class, static fn (Container $c): UserRepository => new UserRepository($c->get(Database::class)));
+
+    if ($overrideOidc !== null) {
+        $container->instance(GoogleOidcClientInterface::class, $overrideOidc);
+    } else {
+        $container->singleton(GoogleOidcClientInterface::class, static fn (Container $c): GoogleOidcClientInterface => new GoogleOidcClient($c->get(Config::class), $c->get(CacheInterface::class)));
+    }
+
+    $container->singleton(AuthService::class, static fn (Container $c): AuthService => new AuthService($c->get(Database::class), $c->get(UserRepository::class), $c->get(Session::class), $c->get(Config::class)));
+
+    // Middleware
+    $container->singleton(RequestIdMiddleware::class, static fn (): RequestIdMiddleware => new RequestIdMiddleware());
+    $container->singleton(SecurityHeadersMiddleware::class, static fn (Container $c): SecurityHeadersMiddleware => new SecurityHeadersMiddleware($c->get(Config::class), $c->get(View::class)));
+    $container->singleton(SessionMiddleware::class, static fn (Container $c): SessionMiddleware => new SessionMiddleware($c->get(Session::class), $c->get(View::class)));
+    $container->singleton(CsrfMiddleware::class, static fn (Container $c): CsrfMiddleware => new CsrfMiddleware($c->get(Session::class)));
+    $container->singleton(RateLimitMiddleware::class, static fn (Container $c): RateLimitMiddleware => new RateLimitMiddleware($c->get(CacheInterface::class), $c->get(Config::class), $c->get(Session::class)));
+    $container->singleton(AuthMiddleware::class, static fn (Container $c): AuthMiddleware => new AuthMiddleware($c->get(Session::class), $c->get(UserRepository::class), $c->get(View::class)));
+
+    // Controllers
+    $container->bind(HomeController::class, static fn (Container $c): HomeController => new HomeController($c->get(Session::class), $c->get(View::class), $c->get(Config::class), $c->get(UserRepository::class)));
+    $container->bind(AuthController::class, static fn (Container $c): AuthController => new AuthController($c->get(GoogleOidcClientInterface::class), $c->get(AuthService::class), $c->get(Session::class), $c->get(View::class), $c->get(Config::class)));
+    $container->bind(ProfileController::class, static fn (Container $c): ProfileController => new ProfileController($c->get(UserRepository::class), $c->get(Session::class), $c->get(View::class), $c->get(Config::class)));
+    $container->bind(ApiMeController::class, static fn (Container $c): ApiMeController => new ApiMeController($c->get(UserRepository::class), $c->get(Session::class)));
+
+    $router = new Router();
+    (require $rootDir . '/routes/web.php')($router);
+    (require $rootDir . '/routes/api.php')($router);
+
+    $app = new Application($container, $router);
+    $app->setGlobalMiddleware([
+        RequestIdMiddleware::class,
+        SecurityHeadersMiddleware::class,
+        SessionMiddleware::class,
+        CsrfMiddleware::class,
+    ]);
+    $app->setMiddlewareAliases([
+        'auth' => AuthMiddleware::class,
+        'rate' => RateLimitMiddleware::class,
+    ]);
+
+    return $app;
+};

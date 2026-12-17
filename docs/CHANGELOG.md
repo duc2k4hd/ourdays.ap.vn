@@ -4,6 +4,17 @@
 
 ---
 
+## [0.2.0] - 2026-12-17 — Hoàn tất Phase 1 (Foundation)
+
+### Đã thêm
+- Lõi PHP MVC Modular Monolith (`app/Core/`, `app/Support/`, `app/Contracts/`, `config/`, `bootstrap/`, `public/index.php`).
+- Chuỗi Middleware bảo mật: `RequestIdMiddleware`, `SecurityHeadersMiddleware` (CSP nonce, `X-Frame-Options`, `X-Content-Type-Options`), `SessionMiddleware`, `CsrfMiddleware`, `RateLimitMiddleware`, `AuthMiddleware`.
+- Hệ thống Migration (`app/Core/Migrator.php`, `bin/migrate.php`) và migration `001_create_identity_tables.php`.
+- Module xác thực Google OAuth 2.0 + OpenID Connect (PKCE S256, `state`, `nonce`, xác thực JWKS RS256 qua `firebase/php-jwt` v7.3.1).
+- Module quản lý Hồ sơ, Phiên đăng nhập và Giao diện (`/settings/profile`, `/settings/security`, `/settings/appearance`, `/api/v1/me*`).
+- Design System phẳng (Light/Dark mode) và App Shell riêng biệt cho Desktop & Mobile theo wireframe.
+- Bộ kiểm thử tự động PHPUnit (`tests/Unit`, `tests/Feature`, `tests/Security`).
+
 ## [0.1.0] - 2026-12-17 — Hoàn tất Phase 0 (Phân tích & Thiết kế)
 
 ### Đã thêm

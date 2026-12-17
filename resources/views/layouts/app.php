@@ -1,0 +1,160 @@
+<?php
+/** @var App\Core\View $view */
+/** @var array<string, mixed> $authUser */
+/** @var string $content */
+$themePref = (string) ($authUser['theme'] ?? 'system');
+$isCollapsed = !empty($authUser['sidebar_collapsed']);
+$displayName = (string) ($authUser['display_name'] ?? 'Người dùng');
+$initials = mb_strtoupper(mb_substr($displayName, 0, 1, 'UTF-8'), 'UTF-8');
+$activeNav = (string) ($activeNav ?? 'dashboard');
+?>
+<!DOCTYPE html>
+<html lang="<?= $view->ea($authUser['locale'] ?? 'vi') ?>" data-theme-pref="<?= $view->ea($themePref) ?>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="csrf-token" content="<?= $view->ea($csrfToken ?? '') ?>">
+    <title><?= $view->e($pageTitle ?? 'Tổng quan') ?> — <?= $view->e($appName ?? 'My Space') ?></title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/assets/css/tokens.css">
+    <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+<div id="appShell" class="app-shell<?= $isCollapsed ? ' is-collapsed' : '' ?>">
+    <aside class="sidebar" aria-label="Điều hướng chính">
+        <div class="brand-row">
+            <a class="brand-link" href="/dashboard">
+                <span class="brand-mark" aria-hidden="true"><?= $view->e(mb_strtoupper(mb_substr((string) ($appName ?? 'M'), 0, 1, 'UTF-8'), 'UTF-8')) ?></span>
+                <span class="brand-name"><?= $view->e($appName ?? 'My Space') ?></span>
+            </a>
+            <button type="button" id="sidebarCollapseBtn" class="btn btn-icon" aria-label="Thu gọn thanh bên" aria-expanded="<?= $isCollapsed ? 'false' : 'true' ?>">
+                <svg class="nav-icon" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+        </div>
+
+        <a href="/dashboard" class="workspace-switcher" title="Không gian cá nhân">
+            <span class="workspace-switcher-text">Cá nhân</span>
+            <svg class="nav-icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+        </a>
+
+        <nav>
+            <ul class="nav-list">
+                <li>
+                    <a class="nav-link<?= $activeNav === 'dashboard' ? ' is-active' : '' ?>" href="/dashboard">
+                        <svg class="nav-icon" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5.5v-6.5h-5V22H4a1 1 0 0 1-1-1z"/></svg>
+                        <span class="sidebar-label">Tổng quan</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link<?= $activeNav === 'settings' ? ' is-active' : '' ?>" href="/settings/profile">
+                        <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                        <span class="sidebar-label">Cài đặt</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <div class="sidebar-footer">
+            <form method="POST" action="/logout">
+                <input type="hidden" name="_csrf" value="<?= $view->ea($csrfToken ?? '') ?>">
+                <button type="submit" class="nav-link" style="width:100%;border:0;background:transparent;cursor:pointer;">
+                    <svg class="nav-icon" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+                    <span class="sidebar-label">Đăng xuất</span>
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <div class="app-main-wrap">
+        <header class="topbar">
+            <nav class="breadcrumb" aria-label="Đường dẫn">
+                <?php foreach (($breadcrumbs ?? []) as $idx => $crumb): ?>
+                    <?php if ($idx > 0): ?><span aria-hidden="true">/</span><?php endif; ?>
+                    <?php if (!empty($crumb['url'])): ?>
+                        <a href="<?= $view->eu($crumb['url']) ?>"><?= $view->e($crumb['label']) ?></a>
+                    <?php else: ?>
+                        <span class="breadcrumb-current"><?= $view->e($crumb['label']) ?></span>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            </nav>
+
+            <div class="topbar-actions">
+                <a href="/settings/profile" class="avatar-btn" title="<?= $view->ea($displayName) ?>" aria-label="Hồ sơ cá nhân">
+                    <?php if (!empty($authUser['google_avatar_url'])): ?>
+                        <img src="<?= $view->eu($authUser['google_avatar_url']) ?>" alt="<?= $view->ea($displayName) ?>" referrerpolicy="no-referrer">
+                    <?php else: ?>
+                        <?= $view->e($initials) ?>
+                    <?php endif; ?>
+                </a>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <?php if (!empty($flashSuccess)): ?>
+                <div class="alert alert-success" role="status"><?= $view->e($flashSuccess) ?></div>
+            <?php endif; ?>
+            <?php if (!empty($flashError)): ?>
+                <div class="alert alert-danger" role="alert"><?= $view->e($flashError) ?></div>
+            <?php endif; ?>
+
+            <?= $content ?>
+        </main>
+    </div>
+</div>
+
+<!-- Mobile Bottom Navigation -->
+<nav class="mobile-bottom-nav" aria-label="Điều hướng di động">
+    <a class="mobile-nav-item<?= $activeNav === 'dashboard' ? ' is-active' : '' ?>" href="/dashboard">
+        <svg class="nav-icon" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5.5v-6.5h-5V22H4a1 1 0 0 1-1-1z"/></svg>
+        <span>Tổng quan</span>
+    </a>
+    <a class="mobile-nav-item<?= ($activeTab ?? '') === 'profile' ? ' is-active' : '' ?>" href="/settings/profile">
+        <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        <span>Hồ sơ</span>
+    </a>
+    <button type="button" class="mobile-nav-item" data-open-sheet="sheetQuickActions" aria-label="Thao tác nhanh">
+        <span class="mobile-nav-create-circle" aria-hidden="true">+</span>
+        <span>Nhanh</span>
+    </button>
+    <a class="mobile-nav-item<?= ($activeTab ?? '') === 'security' ? ' is-active' : '' ?>" href="/settings/security">
+        <svg class="nav-icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>Bảo mật</span>
+    </a>
+    <button type="button" class="mobile-nav-item" data-open-sheet="sheetMore" aria-label="Khác">
+        <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
+        <span>Khác</span>
+    </button>
+</nav>
+
+<div id="mobileSheetBackdrop" class="mobile-sheet-backdrop" aria-hidden="true"></div>
+
+<div id="sheetQuickActions" class="mobile-sheet" role="dialog" aria-label="Thao tác nhanh">
+    <h2 class="section-heading">Thao tác nhanh</h2>
+    <div class="quick-actions-grid" style="margin-bottom:0;">
+        <a class="quick-action-btn" href="/settings/profile">Cập nhật hồ sơ</a>
+        <a class="quick-action-btn" href="/settings/appearance">Đổi giao diện</a>
+        <a class="quick-action-btn" href="/settings/security">Quản lý phiên</a>
+        <a class="quick-action-btn" href="/dashboard">Về tổng quan</a>
+    </div>
+</div>
+
+<div id="sheetMore" class="mobile-sheet" role="dialog" aria-label="Menu khác">
+    <h2 class="section-heading">Tài khoản & Cài đặt</h2>
+    <ul class="flat-list">
+        <li class="flat-list-item"><a href="/settings/profile">Hồ sơ cá nhân</a></li>
+        <li class="flat-list-item"><a href="/settings/security">Bảo mật & Phiên đăng nhập</a></li>
+        <li class="flat-list-item"><a href="/settings/appearance">Giao diện & Hiển thị</a></li>
+        <li class="flat-list-item">
+            <form method="POST" action="/logout" style="width:100%;">
+                <input type="hidden" name="_csrf" value="<?= $view->ea($csrfToken ?? '') ?>">
+                <button type="submit" class="btn btn-danger" style="width:100%;">Đăng xuất</button>
+            </form>
+        </li>
+    </ul>
+</div>
+
+<script type="module" src="/assets/js/app.js"></script>
+</body>
+</html>
