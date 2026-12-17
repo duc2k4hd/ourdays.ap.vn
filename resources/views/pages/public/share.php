@@ -282,11 +282,12 @@ if ($type === 'place') {
                     $fullSrc = '/s/' . $token . '/media/' . $m['public_id'];
                     $thumbSrc = $fullSrc . '?size=thumb';
                     ?>
-                    <a href="<?= $view->ea($fullSrc) ?>"
+                    <button type="button"
                        class="media-tile"
                        data-media-kind="<?= $isVideo ? 'video' : 'image' ?>"
                        data-lightbox-group="public-gallery"
                        data-lightbox-src="<?= $view->ea($fullSrc) ?>"
+                       data-lightbox-thumb="<?= $view->ea($thumbSrc) ?>"
                        data-lightbox-type="<?= $isVideo ? 'video' : 'image' ?>"
                        data-lightbox-mime="<?= $view->ea($m['mime_type'] ?? '') ?>"
                        data-lightbox-caption="<?= $view->ea($m['original_name'] ?? '') ?>">
@@ -299,7 +300,7 @@ if ($type === 'place') {
                         <?php else: ?>
                             <img src="<?= $view->ea($thumbSrc) ?>" alt="<?= $view->ea($m['original_name'] ?? $title) ?>" loading="lazy">
                         <?php endif; ?>
-                    </a>
+                    </button>
                 <?php endforeach; ?>
             </div>
         </section>

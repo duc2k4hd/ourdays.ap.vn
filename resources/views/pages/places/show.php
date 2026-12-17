@@ -78,11 +78,12 @@
                 $isVideo = str_starts_with((string) ($m['mime_type'] ?? ''), 'video/');
                 $fullSrc = '/media/' . $m['public_id'];
                 ?>
-                <a href="<?= $view->ea($fullSrc) ?>"
+                <button type="button"
                    class="media-tile"
                    data-media-kind="<?= $isVideo ? 'video' : 'image' ?>"
                    data-lightbox-group="place-gallery"
                    data-lightbox-src="<?= $view->ea($fullSrc) ?>"
+                   data-lightbox-thumb="<?= $view->ea($fullSrc) ?>?size=thumb"
                    data-lightbox-type="<?= $isVideo ? 'video' : 'image' ?>"
                    data-lightbox-mime="<?= $view->ea($m['mime_type'] ?? '') ?>"
                    data-lightbox-caption="<?= $view->ea($m['original_name'] ?? '') ?>">
@@ -95,7 +96,7 @@
                     <?php else: ?>
                         <img src="<?= $view->ea($fullSrc) ?>?size=thumb" alt="<?= $view->ea($m['original_name']) ?>" loading="lazy">
                     <?php endif; ?>
-                </a>
+                </button>
             <?php endforeach; ?>
         </div>
     <?php endif; ?>
