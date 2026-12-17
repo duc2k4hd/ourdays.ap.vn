@@ -15,6 +15,10 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="<?= $view->ea($csrfToken ?? '') ?>">
     <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" type="image/avif" href="<?= $view->asset('/assets/icons/favicon.avif') ?>">
+    <link rel="icon" type="image/png" sizes="32x32" href="<?= $view->asset('/assets/icons/favicon-32.png') ?>">
+    <link rel="shortcut icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="<?= $view->asset('/assets/icons/apple-touch-icon.png') ?>">
     <meta name="theme-color" content="#2563EB">
     <title><?= $view->e($pageTitle ?? 'Tổng quan') ?> — <?= $view->e($appName ?? 'My Space') ?></title>
     <link rel="preconnect" href="https://fonts.googleapis.com">

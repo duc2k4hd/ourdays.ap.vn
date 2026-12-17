@@ -9,6 +9,10 @@ $activeAdminNav = (string) ($activeAdminNav ?? 'dashboard');
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $view->e($pageTitle ?? 'Admin') ?> — Quản trị <?= $view->e($appName ?? 'My Space') ?></title>
+    <link rel="icon" type="image/avif" href="<?= $view->asset('/assets/icons/favicon.avif') ?>">
+    <link rel="icon" type="image/png" sizes="32x32" href="<?= $view->asset('/assets/icons/favicon-32.png') ?>">
+    <link rel="shortcut icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="<?= $view->asset('/assets/icons/apple-touch-icon.png') ?>">
     <link rel="stylesheet" href="<?= $view->asset('/assets/css/tokens.css') ?>">
     <link rel="stylesheet" href="<?= $view->asset('/assets/css/app.css') ?>">
 </head>
