@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Core\Request;
 
-$rootDir = dirname(__DIR__);
+$rootDir = __DIR__;
 require $rootDir . '/vendor/autoload.php';
 
 $factory = require $rootDir . '/bootstrap/app.php';

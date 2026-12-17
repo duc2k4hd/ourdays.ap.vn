@@ -82,7 +82,8 @@ final class View
     public function asset(string $path): string
     {
         $clean = '/' . ltrim($path, '/');
-        $publicRoot = dirname($this->viewsPath, 2) . '/public';
+        $root = dirname($this->viewsPath, 2);
+        $publicRoot = is_dir($root . '/assets') ? $root : $root . '/public';
         $fullPath = $publicRoot . $clean;
         $version = is_file($fullPath) ? (string) filemtime($fullPath) : '1';
         return $this->ea($clean . '?v=' . $version);
