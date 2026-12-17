@@ -66,6 +66,12 @@ a:hover {
     flex: 1;
     overflow-y: auto;
     padding-right: 2px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+    display: none;
 }
 
 .nav-group-label {
@@ -567,10 +573,10 @@ a:hover {
 /* Settings Tabs & Forms */
 .tabs {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-1);
     border-bottom: 1px solid var(--border-subtle);
     margin-bottom: var(--space-6);
-    overflow-x: auto;
 }
 
 .tab-link {
@@ -825,10 +831,9 @@ a:hover {
 
 .filter-chips-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
-    overflow-x: auto;
-    padding-bottom: 2px;
 }
 
 .filter-chip,
