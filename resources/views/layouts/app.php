@@ -36,7 +36,7 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
             </button>
         </div>
 
-        <form method="POST" action="/workspaces/switch" style="margin-bottom:var(--space-4);">
+        <form method="POST" action="/workspaces/switch" class="ws-switcher-form">
             <input type="hidden" name="_csrf" value="<?= $view->ea($csrfToken ?? '') ?>">
             <select id="workspaceSwitcherSelect" name="workspace_key" class="workspace-switcher" aria-label="Chuyển không gian làm việc">
                 <?php foreach (($workspaces ?? []) as $wsItem): ?>
@@ -49,7 +49,8 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
             </select>
         </form>
 
-        <nav>
+        <nav class="sidebar-scroll">
+            <div class="nav-group-label">Hằng ngày</div>
             <ul class="nav-list">
                 <li>
                     <a class="nav-link<?= $activeNav === 'dashboard' ? ' is-active' : '' ?>" href="/dashboard">
@@ -64,17 +65,27 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
                     </a>
                 </li>
                 <li>
+                    <a class="nav-link<?= $activeNav === 'calendar' ? ' is-active' : '' ?>" href="/calendar">
+                        <svg class="nav-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                        <span class="sidebar-label">Lịch</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link<?= $activeNav === 'tasks' ? ' is-active' : '' ?>" href="/tasks">
+                        <svg class="nav-icon" viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                        <span class="sidebar-label">Công việc</span>
+                    </a>
+                </li>
+                <li>
                     <a class="nav-link<?= $activeNav === 'reminders' ? ' is-active' : '' ?>" href="/reminders">
                         <svg class="nav-icon" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                         <span class="sidebar-label">Lời nhắc</span>
                     </a>
                 </li>
-                <li>
-                    <a class="nav-link<?= $activeNav === 'automations' ? ' is-active' : '' ?>" href="/automations">
-                        <svg class="nav-icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                        <span class="sidebar-label">Tự động hóa</span>
-                    </a>
-                </li>
+            </ul>
+
+            <div class="nav-group-label">Địa điểm &amp; Kế hoạch</div>
+            <ul class="nav-list">
                 <li>
                     <a class="nav-link<?= $activeNav === 'places' ? ' is-active' : '' ?>" href="/places">
                         <svg class="nav-icon" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
@@ -88,23 +99,27 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
                     </a>
                 </li>
                 <li>
-                    <a class="nav-link<?= $activeNav === 'tasks' ? ' is-active' : '' ?>" href="/tasks">
-                        <svg class="nav-icon" viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-                        <span class="sidebar-label">Công việc</span>
-                    </a>
-                </li>
-                <li>
                     <a class="nav-link<?= $activeNav === 'expenses' ? ' is-active' : '' ?>" href="/expenses">
                         <svg class="nav-icon" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
                         <span class="sidebar-label">Chi phí</span>
                     </a>
                 </li>
                 <li>
-                    <a class="nav-link<?= $activeNav === 'calendar' ? ' is-active' : '' ?>" href="/calendar">
-                        <svg class="nav-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-                        <span class="sidebar-label">Lịch</span>
+                    <a class="nav-link<?= $activeNav === 'collections' ? ' is-active' : '' ?>" href="/collections">
+                        <svg class="nav-icon" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                        <span class="sidebar-label">Bộ sưu tập</span>
                     </a>
                 </li>
+                <li>
+                    <a class="nav-link<?= $activeNav === 'wishlists' ? ' is-active' : '' ?>" href="/wishlists">
+                        <svg class="nav-icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                        <span class="sidebar-label">Mong muốn</span>
+                    </a>
+                </li>
+            </ul>
+
+            <div class="nav-group-label">Đời sống &amp; Kỷ niệm</div>
+            <ul class="nav-list">
                 <li>
                     <a class="nav-link<?= $activeNav === 'contacts' ? ' is-active' : '' ?>" href="/contacts">
                         <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0-3-3.85"/></svg>
@@ -136,29 +151,15 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
                     </a>
                 </li>
                 <li>
-                    <a class="nav-link<?= $activeNav === 'collections' ? ' is-active' : '' ?>" href="/collections">
-                        <svg class="nav-icon" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-                        <span class="sidebar-label">Bộ sưu tập</span>
-                    </a>
-                </li>
-                <li>
-                    <a class="nav-link<?= $activeNav === 'wishlists' ? ' is-active' : '' ?>" href="/wishlists">
-                        <svg class="nav-icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                        <span class="sidebar-label">Mong muốn</span>
-                    </a>
-                </li>
-                <li>
                     <a class="nav-link<?= $activeNav === 'gifts' ? ' is-active' : '' ?>" href="/gifts">
                         <svg class="nav-icon" viewBox="0 0 24 24"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/></svg>
                         <span class="sidebar-label">Quà tặng</span>
                     </a>
                 </li>
-                <li>
-                    <a class="nav-link<?= $activeNav === 'notifications' ? ' is-active' : '' ?>" href="/notifications">
-                        <svg class="nav-icon" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-                        <span class="sidebar-label">Thông báo</span>
-                    </a>
-                </li>
+            </ul>
+
+            <div class="nav-group-label">Không gian &amp; Hệ thống</div>
+            <ul class="nav-list">
                 <li>
                     <a class="nav-link<?= $activeNav === 'workspaces' ? ' is-active' : '' ?>" href="/workspaces">
                         <svg class="nav-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
@@ -178,6 +179,18 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
                     </a>
                 </li>
                 <li>
+                    <a class="nav-link<?= $activeNav === 'automations' ? ' is-active' : '' ?>" href="/automations">
+                        <svg class="nav-icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                        <span class="sidebar-label">Tự động hóa</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link<?= $activeNav === 'notifications' ? ' is-active' : '' ?>" href="/notifications">
+                        <svg class="nav-icon" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                        <span class="sidebar-label">Thông báo</span>
+                    </a>
+                </li>
+                <li>
                     <a class="nav-link<?= $activeNav === 'trash' ? ' is-active' : '' ?>" href="/trash">
                         <svg class="nav-icon" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
                         <span class="sidebar-label">Thùng rác</span>
@@ -193,9 +206,17 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
         </nav>
 
         <div class="sidebar-footer">
+            <div class="theme-pill" role="group" aria-label="Chuyển đổi giao diện Sáng / Tối">
+                <button type="button" class="theme-pill-btn" data-theme-set="light" aria-label="Giao diện sáng" title="Sáng">
+                    <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                </button>
+                <button type="button" class="theme-pill-btn" data-theme-set="dark" aria-label="Giao diện tối" title="Tối">
+                    <svg class="nav-icon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                </button>
+            </div>
             <form method="POST" action="/logout">
                 <input type="hidden" name="_csrf" value="<?= $view->ea($csrfToken ?? '') ?>">
-                <button type="submit" class="nav-link" style="width:100%;border:0;background:transparent;cursor:pointer;">
+                <button type="submit" class="nav-link nav-logout-btn">
                     <svg class="nav-icon" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
                     <span class="sidebar-label">Đăng xuất</span>
                 </button>
@@ -207,7 +228,7 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
         <header class="topbar">
             <nav class="breadcrumb" aria-label="Đường dẫn">
                 <?php foreach (($breadcrumbs ?? []) as $idx => $crumb): ?>
-                    <?php if ($idx > 0): ?><span aria-hidden="true">/</span><?php endif; ?>
+                    <?php if ($idx > 0): ?><span class="breadcrumb-sep" aria-hidden="true">/</span><?php endif; ?>
                     <?php if (!empty($crumb['url'])): ?>
                         <a href="<?= $view->eu($crumb['url']) ?>"><?= $view->e($crumb['label']) ?></a>
                     <?php else: ?>
@@ -218,9 +239,15 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
 
             <div class="topbar-actions">
                 <button type="button" id="cmdPaletteTrigger" class="search-trigger" aria-label="Tìm kiếm nhanh">
-                    <span class="search-label">Tìm kiếm</span>
+                    <span class="search-trigger-left">
+                        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                        <span class="search-label">Tìm kiếm...</span>
+                    </span>
                     <kbd class="kbd">Ctrl K</kbd>
                 </button>
+                <a href="/notifications" class="topbar-icon-btn" aria-label="Thông báo" title="Thông báo">
+                    <svg class="nav-icon" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                </a>
                 <a href="/settings/profile" class="avatar-btn" title="<?= $view->ea($displayName) ?>" aria-label="Hồ sơ cá nhân">
                     <?php if (!empty($authUser['google_avatar_url'])): ?>
                         <img src="<?= $view->eu($authUser['google_avatar_url']) ?>" alt="<?= $view->ea($displayName) ?>" referrerpolicy="no-referrer">
@@ -248,7 +275,7 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
 <nav class="mobile-bottom-nav" aria-label="Điều hướng di động">
     <a class="mobile-nav-item<?= $activeNav === 'dashboard' ? ' is-active' : '' ?>" href="/dashboard">
         <svg class="nav-icon" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5.5v-6.5h-5V22H4a1 1 0 0 1-1-1z"/></svg>
-        <span>Home</span>
+        <span>Tổng quan</span>
     </a>
     <a class="mobile-nav-item<?= $activeNav === 'places' ? ' is-active' : '' ?>" href="/places">
         <svg class="nav-icon" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
@@ -271,21 +298,36 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
 <div id="mobileSheetBackdrop" class="mobile-sheet-backdrop" aria-hidden="true"></div>
 
 <div id="sheetQuickActions" class="mobile-sheet" role="dialog" aria-label="Thao tác nhanh">
+    <div class="sheet-handle" aria-hidden="true"></div>
     <h2 class="section-heading">Tạo mới nhanh</h2>
     <div class="quick-actions-grid" style="margin-bottom:0;">
-        <a class="quick-action-btn" href="/places/create">+ Địa điểm</a>
-        <a class="quick-action-btn" href="/birthdays">+ Sinh nhật</a>
-        <a class="quick-action-btn" href="/anniversaries">+ Kỷ niệm</a>
-        <a class="quick-action-btn" href="/calendar">+ Sự kiện</a>
+        <a class="quick-action-btn" href="/places/create"><span class="qa-icon qa-blue">+</span><span>Địa điểm</span></a>
+        <a class="quick-action-btn" href="/birthdays"><span class="qa-icon qa-pink">+</span><span>Sinh nhật</span></a>
+        <a class="quick-action-btn" href="/plans"><span class="qa-icon qa-emerald">+</span><span>Kế hoạch</span></a>
+        <a class="quick-action-btn" href="/tasks"><span class="qa-icon qa-warm">+</span><span>Công việc</span></a>
+        <a class="quick-action-btn" href="/notes"><span class="qa-icon qa-violet">+</span><span>Ghi chú</span></a>
+        <a class="quick-action-btn" href="/calendar"><span class="qa-icon qa-blue">+</span><span>Sự kiện</span></a>
     </div>
 </div>
 
 <div id="sheetMore" class="mobile-sheet" role="dialog" aria-label="Menu khác">
-    <h2 class="section-heading">Tài khoản & Cài đặt</h2>
-    <ul class="flat-list">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <h2 class="section-heading">Khám phá &amp; Cài đặt</h2>
+    <div class="mobile-more-grid">
+        <a class="mobile-more-tile" href="/today">Hôm nay</a>
+        <a class="mobile-more-tile" href="/plans">Kế hoạch</a>
+        <a class="mobile-more-tile" href="/tasks">Công việc</a>
+        <a class="mobile-more-tile" href="/birthdays">Sinh nhật</a>
+        <a class="mobile-more-tile" href="/anniversaries">Kỷ niệm</a>
+        <a class="mobile-more-tile" href="/memories">Nhật ký</a>
+        <a class="mobile-more-tile" href="/notes">Ghi chú</a>
+        <a class="mobile-more-tile" href="/reminders">Lời nhắc</a>
+        <a class="mobile-more-tile" href="/workspaces">Không gian</a>
+    </div>
+    <ul class="flat-list" style="margin-top:12px;">
         <li class="flat-list-item"><a href="/settings/profile">Hồ sơ cá nhân</a></li>
-        <li class="flat-list-item"><a href="/settings/security">Bảo mật & Phiên đăng nhập</a></li>
-        <li class="flat-list-item"><a href="/settings/appearance">Giao diện & Hiển thị</a></li>
+        <li class="flat-list-item"><a href="/settings/notifications">Thông báo &amp; Email</a></li>
+        <li class="flat-list-item"><a href="/settings/appearance">Giao diện &amp; Hiển thị</a></li>
         <li class="flat-list-item">
             <form method="POST" action="/logout" style="width:100%;">
                 <input type="hidden" name="_csrf" value="<?= $view->ea($csrfToken ?? '') ?>">

@@ -49,16 +49,30 @@ final class HomeController
         $wsId = (!$isAll && is_array($activeWs)) ? (int) $activeWs['id'] : null;
         $wsLabel = $isAll ? 'Tất cả không gian' : (string) ($activeWs['name'] ?? 'Không gian cá nhân');
 
-        $todayYmd = (new \DateTimeImmutable('now', new \DateTimeZone($tz)))->format('Y-m-d');
+        $now = new \DateTimeImmutable('now', new \DateTimeZone($tz));
+        $todayYmd = $now->format('Y-m-d');
+        $monthStart = $now->format('Y-m-01');
+        $monthEnd = $now->format('Y-m-t');
+
         $todayEvents = $this->calendar->aggregateEvents($userId, $todayYmd, $todayYmd, $wsId, $tz);
+        $monthEvents = $this->calendar->aggregateEvents($userId, $monthStart, $monthEnd, $wsId, $tz);
         $openTasks = $this->tasks->listTasks($userId, $wsId, 'open');
+        $doneTasks = $this->tasks->listTasks($userId, $wsId, 'done');
         $upcomingBirthdays = array_values(array_filter(
             $this->life->listBirthdays($userId, $wsId, $tz),
             static fn (array $b): bool => (int) $b['days_until'] <= 30
         ));
-        $recentPlans = array_slice($this->plans->listPlans($userId, $wsId), 0, 3);
+        $recentPlans = array_slice($this->plans->listPlans($userId, $wsId), 0, 4);
         $recentPlaces = $this->places->searchForUser($userId, ['workspace_id' => $wsId, 'sort' => 'created_desc'], 1, 5)['items'];
         $onThisDay = $this->content->listMemories($userId, $wsId, true, $todayYmd);
+
+        $eventDatesMap = [];
+        foreach ($monthEvents as $ev) {
+            $d = (string) ($ev['date'] ?? '');
+            if ($d !== '') {
+                $eventDatesMap[$d] = true;
+            }
+        }
 
         $html = $this->view->render('pages/dashboard', [
             'pageTitle' => 'Tổng quan',
@@ -70,8 +84,10 @@ final class HomeController
             'user' => $user,
             'wsLabel' => $wsLabel,
             'todayEvents' => $todayEvents,
-            'openTasks' => array_slice($openTasks, 0, 5),
+            'eventDatesMap' => $eventDatesMap,
+            'openTasks' => array_slice($openTasks, 0, 6),
             'openTasksCount' => count($openTasks),
+            'doneTasksCount' => count($doneTasks),
             'upcomingBirthdays' => array_slice($upcomingBirthdays, 0, 5),
             'recentPlans' => $recentPlans,
             'recentPlaces' => $recentPlaces,

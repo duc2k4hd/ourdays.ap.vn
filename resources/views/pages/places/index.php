@@ -11,24 +11,51 @@ $hasActiveFilters = !empty($filters['q']) || !empty($filters['province_id']) || 
     || !empty($filters['visit_status']) || !empty($filters['favorite_only']) || !empty($filters['never_visited']);
 
 $palette = ['#9CAEA9', '#94A3B8', '#A5B8C0', '#B8ADA1', '#C8B4A0', '#9FB3C8'];
+
+$mapPlacesData = array_values(array_map(static function (array $p): array {
+    $locParts = array_values(array_filter([$p['address_detail'] ?? null, $p['area_name'] ?? null, $p['province_name'] ?? null]));
+    return [
+        'id' => $p['public_id'],
+        'name' => $p['name'],
+        'area' => $locParts !== [] ? implode(', ', $locParts) : ($p['workspace_name'] ?? ''),
+        'category' => $p['category_name'] ?? '',
+        'thumb' => !empty($p['cover_media_public_id']) ? '/media/' . $p['cover_media_public_id'] . '?size=thumb' : null,
+        'lat' => $p['latitude'] !== null ? (float) $p['latitude'] : null,
+        'lng' => $p['longitude'] !== null ? (float) $p['longitude'] : null,
+    ];
+}, $places));
 ?>
-<div class="page-header">
+
+<div class="places-header">
     <div>
         <h1 class="page-title">Địa điểm</h1>
-        <p class="page-subtitle">Quản lý những nơi bạn muốn đến hoặc đã từng ghé</p>
+        <p class="page-subtitle"><?= (int) ($pagination['total'] ?? count($places)) ?> địa điểm đã lưu trong phạm vi truy cập của bạn</p>
     </div>
-    <?php if (!empty($canCreate)): ?>
-        <a href="/places/create" class="btn btn-primary">+ Thêm mới</a>
-    <?php endif; ?>
+
+    <div class="places-header-actions">
+        <!-- Mobile Segmented Control: Danh sách | Bản đồ -->
+        <div class="segmented-control" role="tablist" aria-label="Chế độ xem địa điểm">
+            <button type="button" class="segmented-btn is-active" data-places-mode="list" role="tab" aria-selected="true">Danh sách</button>
+            <button type="button" class="segmented-btn" data-places-mode="map" role="tab" aria-selected="false">Bản đồ</button>
+        </div>
+
+        <?php if (!empty($canCreate)): ?>
+            <a href="/places/create" class="btn btn-primary">+ Thêm mới</a>
+        <?php endif; ?>
+    </div>
 </div>
 
-<!-- Thanh tìm kiếm & Filter Chips theo wireframe -->
+<!-- Thanh tìm kiếm & Filter Chips -->
 <form method="GET" action="/places" class="places-toolbar" id="placesFilterForm">
     <input type="hidden" name="view" value="<?= $view->ea($viewMode) ?>">
 
-    <div class="places-search-row">
-        <input class="form-input places-search-input" type="search" name="q" value="<?= $view->ea($filters['q'] ?? '') ?>" placeholder="Tìm kiếm địa điểm, địa chỉ...">
-        <button type="submit" class="btn">Tìm</button>
+    <div class="places-search-bar">
+        <svg class="places-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input class="places-search-field" type="search" name="q" value="<?= $view->ea($filters['q'] ?? '') ?>" placeholder="Tìm kiếm địa điểm, khu vực, ghi chú...">
+        <?php if (!empty($filters['q'])): ?>
+            <a href="/places?view=<?= $view->ea($viewMode) ?>" class="places-search-clear" aria-label="Xóa từ khóa">×</a>
+        <?php endif; ?>
+        <button type="submit" class="btn btn-sm">Tìm</button>
     </div>
 
     <div class="filter-chips-row">
@@ -76,10 +103,8 @@ $palette = ['#9CAEA9', '#94A3B8', '#A5B8C0', '#B8ADA1', '#C8B4A0', '#9FB3C8'];
     </div>
 </form>
 
-<div class="places-divider"></div>
-
 <?php if ($places === []): ?>
-    <div class="empty-state">
+    <div class="bento-card empty-state" style="margin-top:16px;">
         <p class="empty-state-title">Chưa có địa điểm nào phù hợp</p>
         <p class="page-subtitle">Lưu lại quán cà phê, nhà hàng hoặc điểm du lịch bạn muốn ghé thăm.</p>
         <?php if (!empty($canCreate)): ?>
@@ -87,43 +112,83 @@ $palette = ['#9CAEA9', '#94A3B8', '#A5B8C0', '#B8ADA1', '#C8B4A0', '#9FB3C8'];
         <?php endif; ?>
     </div>
 <?php else: ?>
-    <div class="places-split">
-        <!-- Cột trái: Danh sách gọn phẳng theo wireframe -->
+    <div class="places-split" id="placesSplitView" data-mode="list">
+        <!-- Cột Bản đồ tương tác thật (OpenStreetMap Slippy Tiles + Popup đồng bộ) -->
+        <aside class="places-map-col" aria-label="Bản đồ địa điểm">
+            <div id="placesMapPanel" class="osm-map-wrap" data-places="<?= $view->ea($view->ej($mapPlacesData)) ?>">
+                <div id="osmTileLayer" class="osm-tile-layer"></div>
+                <div id="osmMarkerLayer" class="osm-marker-layer"></div>
+
+                <div class="osm-controls">
+                    <button type="button" id="osmZoomIn" class="osm-ctrl-btn" aria-label="Phóng to">+</button>
+                    <button type="button" id="osmZoomOut" class="osm-ctrl-btn" aria-label="Thu nhỏ">−</button>
+                    <button type="button" id="osmFitAll" class="osm-ctrl-btn" aria-label="Căn giữa tất cả điểm" title="Căn giữa">◎</button>
+                </div>
+
+                <div id="osmPopupCard" class="osm-popup-card" hidden></div>
+
+                <div class="osm-attribution">
+                    © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Cột Danh sách địa điểm tinh gọn & sắc nét -->
         <div class="places-list-col">
-            <ul class="places-list">
-                <?php foreach ($places as $idx => $p): ?>
-                    <?php
-                    $bgColor = $palette[$idx % count($palette)];
-                    $locParts = array_values(array_filter([$p['area_name'] ?? null, $p['province_name'] ?? null]));
-                    $locText = $locParts !== [] ? implode(', ', $locParts) : ($p['address_detail'] ?? 'Chưa cập nhật khu vực');
-                    $statusLabel = $visitStatuses[$p['visit_status'] ?? ''] ?? '';
-                    ?>
-                    <li class="place-row" data-place-id="<?= $view->ea($p['public_id']) ?>" data-lat="<?= $view->ea($p['latitude'] ?? '') ?>" data-lng="<?= $view->ea($p['longitude'] ?? '') ?>">
-                        <a href="/places/<?= $view->ea($p['public_id']) ?>" class="place-row-link">
-                            <span class="place-thumb" style="background:<?= $view->ea($bgColor) ?>;">
-                                <?php if (!empty($p['cover_media_public_id'])): ?>
-                                    <img src="/media/<?= $view->ea($p['cover_media_public_id']) ?>?size=thumb" alt="<?= $view->ea($p['name']) ?>" loading="lazy">
-                                <?php endif; ?>
-                            </span>
-                            <span class="place-info">
-                                <span class="place-name"><?= $view->e($p['name']) ?></span>
-                                <span class="place-meta">
-                                    <?= $view->e($locText) ?>
-                                    <?php if (!empty($p['category_name'])): ?> · <?= $view->e($p['category_name']) ?><?php endif; ?>
-                                    <?php if ($statusLabel !== ''): ?> · <?= $view->e($statusLabel) ?><?php endif; ?>
+            <div class="places-list-surface">
+                <ul class="places-list">
+                    <?php foreach ($places as $idx => $p): ?>
+                        <?php
+                        $bgColor = $palette[$idx % count($palette)];
+                        $locParts = array_values(array_filter([$p['area_name'] ?? null, $p['province_name'] ?? null]));
+                        $locText = $locParts !== [] ? implode(', ', $locParts) : ($p['address_detail'] ?? 'Chưa cập nhật khu vực');
+                        $statusLabel = $visitStatuses[$p['visit_status'] ?? ''] ?? '';
+                        $hasCoords = $p['latitude'] !== null && $p['longitude'] !== null;
+                        $mapsUrl = !empty($p['google_maps_url'])
+                            ? (string) $p['google_maps_url']
+                            : ($hasCoords ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($p['latitude'] . ',' . $p['longitude']) : '');
+                        ?>
+                        <li class="place-card-row" data-place-id="<?= $view->ea($p['public_id']) ?>" data-lat="<?= $view->ea($p['latitude'] ?? '') ?>" data-lng="<?= $view->ea($p['longitude'] ?? '') ?>">
+                            <a href="/places/<?= $view->ea($p['public_id']) ?>" class="place-row-link">
+                                <span class="place-thumb place-thumb-lg" style="background:<?= $view->ea($bgColor) ?>;">
+                                    <?php if (!empty($p['cover_media_public_id'])): ?>
+                                        <img src="/media/<?= $view->ea($p['cover_media_public_id']) ?>?size=thumb" alt="<?= $view->ea($p['name']) ?>" loading="lazy">
+                                    <?php else: ?>
+                                        <svg class="place-thumb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                                    <?php endif; ?>
                                 </span>
-                            </span>
-                        </a>
-                        <button type="button"
-                                class="heart-btn<?= !empty($p['is_favorite']) ? ' is-fav' : '' ?>"
-                                data-fav-place="<?= $view->ea($p['public_id']) ?>"
-                                aria-label="Đánh dấu yêu thích"
-                                aria-pressed="<?= !empty($p['is_favorite']) ? 'true' : 'false' ?>">
-                            <?= !empty($p['is_favorite']) ? '♥' : '♡' ?>
-                        </button>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
+                                <span class="place-info">
+                                    <span class="place-name"><?= $view->e($p['name']) ?></span>
+                                    <span class="place-meta"><?= $view->e($locText) ?></span>
+                                    <span class="place-pills">
+                                        <?php if (!empty($p['category_name'])): ?>
+                                            <span class="pill pill-cat"><?= $view->e($p['category_name']) ?></span>
+                                        <?php endif; ?>
+                                        <?php if ($statusLabel !== ''): ?>
+                                            <span class="pill pill-status"><?= $view->e($statusLabel) ?></span>
+                                        <?php endif; ?>
+                                    </span>
+                                </span>
+                            </a>
+
+                            <div class="place-row-actions">
+                                <?php if ($mapsUrl !== ''): ?>
+                                    <a href="<?= $view->eu($mapsUrl) ?>" target="_blank" rel="noopener noreferrer" class="place-action-icon" title="Chỉ đường" aria-label="Mở bản đồ chỉ đường">
+                                        <svg class="nav-icon" viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+                                    </a>
+                                <?php endif; ?>
+                                <button type="button"
+                                        class="heart-btn<?= !empty($p['is_favorite']) ? ' is-fav' : '' ?>"
+                                        data-fav-place="<?= $view->ea($p['public_id']) ?>"
+                                        aria-label="Đánh dấu yêu thích"
+                                        aria-pressed="<?= !empty($p['is_favorite']) ? 'true' : 'false' ?>">
+                                    <?= !empty($p['is_favorite']) ? '♥' : '♡' ?>
+                                </button>
+                            </div>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
 
             <?php if (($pagination['total_pages'] ?? 1) > 1): ?>
                 <nav class="pagination-row" aria-label="Phân trang">
@@ -136,23 +201,6 @@ $palette = ['#9CAEA9', '#94A3B8', '#A5B8C0', '#B8ADA1', '#C8B4A0', '#9FB3C8'];
                 </nav>
             <?php endif; ?>
         </div>
-
-        <!-- Cột phải Desktop: Bản đồ tương tác (đồng bộ marker với danh sách) -->
-        <aside class="places-map-col" aria-label="Bản đồ địa điểm">
-            <div id="placesMapPanel" class="places-map-panel" data-places="<?= $view->ea($view->ej(array_values(array_map(static fn (array $p): array => [
-                'id' => $p['public_id'],
-                'name' => $p['name'],
-                'area' => $p['area_name'] ?? $p['province_name'] ?? '',
-                'lat' => $p['latitude'] !== null ? (float) $p['latitude'] : null,
-                'lng' => $p['longitude'] !== null ? (float) $p['longitude'] : null,
-            ], $places)))) ?>">
-                <div class="places-map-placeholder">
-                    <p style="margin:0 0 6px;font-weight:600;">Bản đồ khu vực (<?= (int) $pagination['total'] ?> địa điểm)</p>
-                    <p class="form-hint" style="margin:0;">Các địa điểm có tọa độ sẽ hiển thị vị trí tại đây.</p>
-                    <div id="placesMarkersList" class="map-markers-summary"></div>
-                </div>
-            </div>
-        </aside>
     </div>
 <?php endif; ?>
 

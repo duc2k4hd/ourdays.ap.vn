@@ -22,6 +22,38 @@ function applyTheme(theme) {
 // Áp dụng giao diện theo cấu hình tài khoản
 applyTheme(htmlEl.getAttribute('data-theme-pref') || 'system');
 
+function syncThemePill() {
+    const isDark = htmlEl.getAttribute('data-theme') === 'dark';
+    document.querySelectorAll('[data-theme-set]').forEach((btn) => {
+        const mode = btn.getAttribute('data-theme-set');
+        btn.classList.toggle('is-active', (mode === 'dark' && isDark) || (mode === 'light' && !isDark));
+    });
+}
+syncThemePill();
+
+document.querySelectorAll('[data-theme-set]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+        const mode = btn.getAttribute('data-theme-set') || 'light';
+        applyTheme(mode);
+        syncThemePill();
+        if (csrfToken) {
+            try {
+                await fetch('/api/v1/me/settings', {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-Token': csrfToken,
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify({ theme: mode }),
+                });
+            } catch {
+                // Giữ giao diện cục bộ nếu mất mạng
+            }
+        }
+    });
+});
+
 // Thu gọn Sidebar trên Desktop và lưu cấu hình qua /api/v1/me/settings
 const collapseBtn = document.getElementById('sidebarCollapseBtn');
 const appShell = document.getElementById('appShell');
