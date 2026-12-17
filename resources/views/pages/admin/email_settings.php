@@ -45,6 +45,17 @@
 
     <div class="form-row-2">
         <div class="form-group">
+            <label class="form-label" for="sender_name">Tên người gửi (Sender Name)</label>
+            <input class="form-input" id="sender_name" name="sender_name" type="text" value="<?= $view->ea($settings['sender_name'] ?? 'My Space') ?>" placeholder="My Space">
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="sender_email">Email gửi đi (No-Reply / Sender Email)</label>
+            <input class="form-input" id="sender_email" name="sender_email" type="email" value="<?= $view->ea($settings['sender_email'] ?? '') ?>" placeholder="no-reply@ourdays.ap.vn">
+        </div>
+    </div>
+
+    <div class="form-row-2">
+        <div class="form-group">
             <label class="form-label" for="smtp_encryption">Mã hóa</label>
             <select class="form-select" id="smtp_encryption" name="smtp_encryption">
                 <option value="tls"<?= ($settings['smtp_encryption'] ?? 'tls') === 'tls' ? ' selected' : '' ?>>TLS (STARTTLS)</option>
@@ -53,20 +64,14 @@
             </select>
         </div>
         <div class="form-group">
-            <label class="form-label" for="sender_email">Email gửi đi (Sender Email)</label>
-            <input class="form-input" id="sender_email" name="sender_email" type="email" value="<?= $view->ea($settings['sender_email'] ?? '') ?>">
+            <label class="form-label" for="default_notification_email">Email nhận thông báo thử nghiệm / quản trị</label>
+            <input class="form-input" id="default_notification_email" name="default_notification_email" type="email" value="<?= $view->ea($settings['default_notification_email'] ?? '') ?>">
         </div>
     </div>
 
-    <div class="form-row-2">
-        <div class="form-group">
-            <label class="form-label" for="default_notification_email">Email nhận thông báo mặc định</label>
-            <input class="form-input" id="default_notification_email" name="default_notification_email" type="email" value="<?= $view->ea($settings['default_notification_email'] ?? '') ?>">
-        </div>
-        <div class="form-group">
-            <label class="form-label" for="system_alert_email">Email cảnh báo hệ thống / bảo mật</label>
-            <input class="form-input" id="system_alert_email" name="system_alert_email" type="email" value="<?= $view->ea($settings['system_alert_email'] ?? '') ?>">
-        </div>
+    <div class="form-group">
+        <label class="form-label" for="system_alert_email">Email cảnh báo hệ thống / bảo mật</label>
+        <input class="form-input" id="system_alert_email" name="system_alert_email" type="email" value="<?= $view->ea($settings['system_alert_email'] ?? '') ?>">
     </div>
 
     <input type="hidden" name="smtp_auth" value="1">

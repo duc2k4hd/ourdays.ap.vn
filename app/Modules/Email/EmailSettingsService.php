@@ -23,14 +23,49 @@ final class EmailSettingsService
     }
 
     /**
-     * Trả về bản ghi cấu hình nội bộ (dùng cho EmailQueueService/Provider).
+     * Trả về bản ghi cấu hình nội bộ (ưu tiên giá trị Admin đã lưu trong DB,
+     * tự động lấy fallback từ biến môi trường MAIL_* trong .env nếu DB chưa cấu hình).
      *
      * @return array<string, mixed>
      */
     public function getRawSettings(): array
     {
-        $row = $this->db->fetchOne('SELECT * FROM email_settings ORDER BY id ASC LIMIT 1');
-        return $row ?? [];
+        $row = $this->db->fetchOne('SELECT * FROM email_settings ORDER BY id ASC LIMIT 1') ?? [];
+
+        $envHost = trim((string) ($_ENV['MAIL_HOST'] ?? ''));
+        $envPort = (int) ($_ENV['MAIL_PORT'] ?? 587);
+        $envEnc = strtolower(trim((string) ($_ENV['MAIL_ENCRYPTION'] ?? 'tls')));
+        $envUser = trim((string) ($_ENV['MAIL_USERNAME'] ?? ''));
+        $envPass = (string) ($_ENV['MAIL_PASSWORD'] ?? '');
+        $envFromAddr = trim((string) ($_ENV['MAIL_FROM_ADDRESS'] ?? $envUser));
+        $envFromName = trim((string) ($_ENV['MAIL_FROM_NAME'] ?? (string) $this->config->get('app.name', 'My Space')));
+
+        $dbHasHost = trim((string) ($row['smtp_host'] ?? '')) !== '';
+
+        if (!$dbHasHost && $envHost !== '') {
+            $row['smtp_host'] = $envHost;
+            $row['smtp_port'] = $envPort > 0 ? $envPort : 587;
+            $row['smtp_encryption'] = in_array($envEnc, ['tls', 'ssl', 'none'], true) ? $envEnc : 'tls';
+            $row['smtp_auth'] = $envUser !== '' ? 1 : 0;
+            // Nếu Admin chưa cấu hình DB nhưng .env đã khai báo MAIL_HOST -> tự động bật gửi qua Cron
+            if (empty($row['updated_by'])) {
+                $row['is_enabled'] = 1;
+            }
+        }
+        if (trim((string) ($row['smtp_username'] ?? '')) === '' && $envUser !== '') {
+            $row['smtp_username'] = $envUser;
+        }
+        if (trim((string) ($row['smtp_password_enc'] ?? '')) === '' && $envPass !== '') {
+            $row['smtp_password_enc'] = $envPass;
+        }
+        if (trim((string) ($row['sender_email'] ?? '')) === '' && $envFromAddr !== '') {
+            $row['sender_email'] = $envFromAddr;
+        }
+        if (trim((string) ($row['sender_name'] ?? '')) === '' && $envFromName !== '') {
+            $row['sender_name'] = $envFromName;
+        }
+
+        return $row;
     }
 
     /**
