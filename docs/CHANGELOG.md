@@ -4,6 +4,14 @@
 
 ---
 
+## [1.1.0] - 2026-12-17 — Hoàn tất Giai đoạn Mở rộng A & B (Email Automation, Smart Reminders, English Routes & Business Expansion)
+
+### Đã thêm
+- **Hệ thống Email Trung tâm**: PHPMailer v7.5.0, `SmtpEmailProvider` (chống SSRF & CRLF Injection), `Crypto` (AES-256-GCM), `EmailTemplateService` (8 mẫu seed, allowlist biến, chống XSS), `EmailQueueService` (atomic claiming, suppression list, kiểm tra lại quyền trước khi gửi), `AutomationService` (Transactional Outbox + điều kiện AND/OR an toàn + chống đệ quy), `DigestService`, `SmartReminderService`, `bin/console` (10 lệnh hợp nhất + `routes:audit`).
+- **Mở rộng Nghiệp vụ Đời sống**: Migration `009_create_expansion_modules_tables.php`, `ExpansionService`, `ExpansionController` và giao diện `/inbox` (+ convert sang Place/Task/Note/Plan), `/today`, `/upcoming`, `/reminders`, `/automations`, `/habits`, `/goals`, `/milestones`, `/important-dates`, `/saved-links`, `/ideas`, `/timeline`, `/insights`, `/settings/notifications`, `/settings/modules`.
+- **Tài liệu bổ sung**: `EMAIL_SYSTEM.md`, `AUTOMATION_ENGINE.md`, `ROUTING_CONVENTIONS.md`, `FEATURE_INVENTORY.md`, `SECURITY_CHECKLIST.md`, `ADMIN_GUIDE.md`.
+- **Kiểm thử**: `EmailAutomationEdgeCasesTest` và `ExpansionModulesTest` (49/49 tests pass, 100% English routes audit pass).
+
 ## [1.0.0] - 2026-12-17 — Hoàn tất Phase 8 (Admin Panel) & Phase 9 (Production Readiness)
 
 ### Đã thêm

@@ -42,6 +42,8 @@ use App\Modules\Email\EmailQueueService;
 use App\Modules\Email\EmailSettingsService;
 use App\Modules\Email\EmailTemplateService;
 use App\Modules\Email\SmtpEmailProvider;
+use App\Modules\Expansion\ExpansionController;
+use App\Modules\Expansion\ExpansionService;
 use App\Modules\Expense\ExpenseService;
 use App\Modules\Life\LifeController;
 use App\Modules\Life\LifeService;
@@ -155,6 +157,7 @@ return static function (string $rootDir, ?Database $overrideDb = null, ?CacheInt
     $container->singleton(AutomationService::class, static fn (Container $c): AutomationService => new AutomationService($c->get(Database::class), $c->get(EmailQueueService::class), $c->get(UserRepository::class)));
     $container->singleton(DigestService::class, static fn (Container $c): DigestService => new DigestService($c->get(Database::class), $c->get(EmailQueueService::class), $c->get(CalendarService::class), $c->get(LifeService::class), $c->get(TaskService::class), $c->get(Config::class)));
     $container->singleton(SmartReminderService::class, static fn (Container $c): SmartReminderService => new SmartReminderService($c->get(Database::class), $c->get(AuthorizationService::class), $c->get(EmailQueueService::class), $c->get(UserRepository::class), $c->get(Config::class)));
+    $container->singleton(ExpansionService::class, static fn (Container $c): ExpansionService => new ExpansionService($c->get(Database::class), $c->get(AuthorizationService::class), $c->get(ResourceSharingService::class), $c->get(PlaceService::class), $c->get(TaskService::class), $c->get(PlanService::class), $c->get(ContentService::class)));
 
     if ($overrideOidc !== null) {
         $container->instance(GoogleOidcClientInterface::class, $overrideOidc);
@@ -191,6 +194,7 @@ return static function (string $rootDir, ?Database $overrideDb = null, ?CacheInt
     $container->bind(AdminController::class, static fn (Container $c): AdminController => new AdminController($c->get(AdminService::class), $c->get(Session::class), $c->get(View::class), $c->get(Config::class)));
     $container->bind(AdminEmailController::class, static fn (Container $c): AdminEmailController => new AdminEmailController($c->get(Database::class), $c->get(EmailSettingsService::class), $c->get(EmailTemplateService::class), $c->get(EmailProviderInterface::class), $c->get(Session::class), $c->get(View::class), $c->get(Config::class)));
     $container->bind(ReminderAndAutomationController::class, static fn (Container $c): ReminderAndAutomationController => new ReminderAndAutomationController($c->get(Database::class), $c->get(SmartReminderService::class), $c->get(AutomationService::class), $c->get(CalendarService::class), $c->get(LifeService::class), $c->get(TaskService::class), $c->get(Session::class), $c->get(View::class), $c->get(Config::class)));
+    $container->bind(ExpansionController::class, static fn (Container $c): ExpansionController => new ExpansionController($c->get(ExpansionService::class), $c->get(Session::class), $c->get(View::class), $c->get(Config::class)));
 
     $router = new Router();
     (require $rootDir . '/routes/web.php')($router);

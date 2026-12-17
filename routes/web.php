@@ -7,6 +7,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\SystemFeaturesController;
 use App\Modules\Auth\AuthController;
 use App\Modules\Content\ContentController;
+use App\Modules\Expansion\ExpansionController;
 use App\Modules\Life\LifeController;
 use App\Modules\Media\MediaController;
 use App\Modules\Place\PlaceController;
@@ -42,6 +43,27 @@ return static function (Router $router): void {
 
         $r->get('/automations', [ReminderAndAutomationController::class, 'automations'], [], 'automations.index');
         $r->post('/automations', [ReminderAndAutomationController::class, 'storeAutomation'], [], 'automations.store');
+
+        // Expansion Modules (100% English lowercase kebab-case)
+        $r->get('/inbox', [ExpansionController::class, 'inbox'], [], 'inbox.index');
+        $r->post('/inbox', [ExpansionController::class, 'storeInbox'], [], 'inbox.store');
+        $r->post('/inbox/{id}/convert', [ExpansionController::class, 'convertInbox'], [], 'inbox.convert');
+        $r->get('/timeline', [ExpansionController::class, 'timeline'], [], 'timeline.index');
+        $r->get('/insights', [ExpansionController::class, 'insights'], [], 'insights.index');
+        $r->get('/habits', [ExpansionController::class, 'habits'], [], 'habits.index');
+        $r->post('/habits', [ExpansionController::class, 'storeHabit'], [], 'habits.store');
+        $r->get('/goals', [ExpansionController::class, 'goals'], [], 'goals.index');
+        $r->post('/goals', [ExpansionController::class, 'storeGoal'], [], 'goals.store');
+        $r->get('/milestones', [ExpansionController::class, 'milestones'], [], 'milestones.index');
+        $r->post('/milestones', [ExpansionController::class, 'storeMilestone'], [], 'milestones.store');
+        $r->get('/important-dates', [ExpansionController::class, 'importantDates'], [], 'important_dates.index');
+        $r->post('/important-dates', [ExpansionController::class, 'storeImportantDate'], [], 'important_dates.store');
+        $r->get('/saved-links', [ExpansionController::class, 'savedLinks'], [], 'saved_links.index');
+        $r->post('/saved-links', [ExpansionController::class, 'storeSavedLink'], [], 'saved_links.store');
+        $r->get('/ideas', [ExpansionController::class, 'ideas'], [], 'ideas.index');
+        $r->post('/ideas', [ExpansionController::class, 'storeIdea'], [], 'ideas.store');
+        $r->get('/settings/modules', [ExpansionController::class, 'modulesSettings'], [], 'settings.modules');
+        $r->post('/settings/modules', [ExpansionController::class, 'updateModules'], [], 'settings.modules.update');
 
         // Private Media Delivery (xác thực + kiểm tra quyền tài nguyên cha)
         $r->get('/media/{id}', [MediaController::class, 'serve']);
