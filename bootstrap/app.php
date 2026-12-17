@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Contracts\CacheInterface;
+use App\Contracts\MapProviderInterface;
 use App\Core\Application;
 use App\Core\ArrayCache;
 use App\Core\Config;
@@ -25,8 +26,15 @@ use App\Modules\Auth\AuthController;
 use App\Modules\Auth\AuthService;
 use App\Modules\Auth\GoogleOidcClient;
 use App\Modules\Auth\GoogleOidcClientInterface;
+use App\Modules\Media\MediaController;
+use App\Modules\Media\MediaService;
 use App\Modules\Permission\AuditLogger;
 use App\Modules\Permission\AuthorizationService;
+use App\Modules\Place\ApiPlaceController;
+use App\Modules\Place\LeafletMapProvider;
+use App\Modules\Place\PlaceController;
+use App\Modules\Place\PlaceRepository;
+use App\Modules\Place\PlaceService;
 use App\Modules\User\ApiMeController;
 use App\Modules\User\ProfileController;
 use App\Modules\User\UserRepository;
@@ -91,6 +99,10 @@ return static function (string $rootDir, ?Database $overrideDb = null, ?CacheInt
     $container->singleton(WorkspaceService::class, static fn (Container $c): WorkspaceService => new WorkspaceService($c->get(Database::class), $c->get(WorkspaceRepository::class), $c->get(AuthorizationService::class), $c->get(AuditLogger::class)));
     $container->singleton(InvitationService::class, static fn (Container $c): InvitationService => new InvitationService($c->get(Database::class), $c->get(WorkspaceRepository::class), $c->get(AuthorizationService::class), $c->get(AuditLogger::class)));
     $container->singleton(ResourceSharingService::class, static fn (Container $c): ResourceSharingService => new ResourceSharingService($c->get(Database::class), $c->get(AuthorizationService::class), $c->get(AuditLogger::class)));
+    $container->singleton(MediaService::class, static fn (Container $c): MediaService => new MediaService($c->get(Database::class), $c->get(AuthorizationService::class), $c->get(AuditLogger::class), $rootDir . '/storage/private'));
+    $container->singleton(MapProviderInterface::class, static fn (): MapProviderInterface => new LeafletMapProvider());
+    $container->singleton(PlaceRepository::class, static fn (Container $c): PlaceRepository => new PlaceRepository($c->get(Database::class)));
+    $container->singleton(PlaceService::class, static fn (Container $c): PlaceService => new PlaceService($c->get(Database::class), $c->get(PlaceRepository::class), $c->get(AuthorizationService::class), $c->get(ResourceSharingService::class), $c->get(AuditLogger::class)));
 
     if ($overrideOidc !== null) {
         $container->instance(GoogleOidcClientInterface::class, $overrideOidc);
@@ -116,6 +128,9 @@ return static function (string $rootDir, ?Database $overrideDb = null, ?CacheInt
     $container->bind(ApiMeController::class, static fn (Container $c): ApiMeController => new ApiMeController($c->get(UserRepository::class), $c->get(Session::class)));
     $container->bind(WorkspaceController::class, static fn (Container $c): WorkspaceController => new WorkspaceController($c->get(WorkspaceRepository::class), $c->get(WorkspaceService::class), $c->get(InvitationService::class), $c->get(AuthorizationService::class), $c->get(Session::class), $c->get(View::class), $c->get(Config::class)));
     $container->bind(ApiWorkspaceController::class, static fn (Container $c): ApiWorkspaceController => new ApiWorkspaceController($c->get(WorkspaceRepository::class), $c->get(WorkspaceService::class), $c->get(InvitationService::class), $c->get(AuthorizationService::class)));
+    $container->bind(MediaController::class, static fn (Container $c): MediaController => new MediaController($c->get(MediaService::class)));
+    $container->bind(PlaceController::class, static fn (Container $c): PlaceController => new PlaceController($c->get(PlaceRepository::class), $c->get(PlaceService::class), $c->get(MediaService::class), $c->get(AuthorizationService::class), $c->get(MapProviderInterface::class), $c->get(Session::class), $c->get(View::class), $c->get(Config::class)));
+    $container->bind(ApiPlaceController::class, static fn (Container $c): ApiPlaceController => new ApiPlaceController($c->get(PlaceRepository::class), $c->get(PlaceService::class), $c->get(AuthorizationService::class)));
 
     $router = new Router();
     (require $rootDir . '/routes/web.php')($router);

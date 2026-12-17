@@ -56,6 +56,12 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
                     </a>
                 </li>
                 <li>
+                    <a class="nav-link<?= $activeNav === 'places' ? ' is-active' : '' ?>" href="/places">
+                        <svg class="nav-icon" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                        <span class="sidebar-label">Địa điểm</span>
+                    </a>
+                </li>
+                <li>
                     <a class="nav-link<?= $activeNav === 'workspaces' ? ' is-active' : '' ?>" href="/workspaces">
                         <svg class="nav-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
                         <span class="sidebar-label">Không gian</span>
@@ -134,19 +140,19 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
 <nav class="mobile-bottom-nav" aria-label="Điều hướng di động">
     <a class="mobile-nav-item<?= $activeNav === 'dashboard' ? ' is-active' : '' ?>" href="/dashboard">
         <svg class="nav-icon" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5.5v-6.5h-5V22H4a1 1 0 0 1-1-1z"/></svg>
-        <span>Tổng quan</span>
+        <span>Home</span>
     </a>
-    <a class="mobile-nav-item<?= ($activeTab ?? '') === 'profile' ? ' is-active' : '' ?>" href="/settings/profile">
-        <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-        <span>Hồ sơ</span>
+    <a class="mobile-nav-item<?= $activeNav === 'places' ? ' is-active' : '' ?>" href="/places">
+        <svg class="nav-icon" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span>Địa điểm</span>
     </a>
-    <button type="button" class="mobile-nav-item" data-open-sheet="sheetQuickActions" aria-label="Thao tác nhanh">
+    <button type="button" class="mobile-nav-item" data-open-sheet="sheetQuickActions" aria-label="Tạo mới">
         <span class="mobile-nav-create-circle" aria-hidden="true">+</span>
-        <span>Nhanh</span>
+        <span>Tạo mới</span>
     </button>
-    <a class="mobile-nav-item<?= ($activeTab ?? '') === 'security' ? ' is-active' : '' ?>" href="/settings/security">
-        <svg class="nav-icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <span>Bảo mật</span>
+    <a class="mobile-nav-item<?= $activeNav === 'workspaces' ? ' is-active' : '' ?>" href="/workspaces">
+        <svg class="nav-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Không gian</span>
     </a>
     <button type="button" class="mobile-nav-item" data-open-sheet="sheetMore" aria-label="Khác">
         <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
@@ -157,12 +163,12 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
 <div id="mobileSheetBackdrop" class="mobile-sheet-backdrop" aria-hidden="true"></div>
 
 <div id="sheetQuickActions" class="mobile-sheet" role="dialog" aria-label="Thao tác nhanh">
-    <h2 class="section-heading">Thao tác nhanh</h2>
+    <h2 class="section-heading">Tạo mới nhanh</h2>
     <div class="quick-actions-grid" style="margin-bottom:0;">
-        <a class="quick-action-btn" href="/settings/profile">Cập nhật hồ sơ</a>
-        <a class="quick-action-btn" href="/settings/appearance">Đổi giao diện</a>
-        <a class="quick-action-btn" href="/settings/security">Quản lý phiên</a>
-        <a class="quick-action-btn" href="/dashboard">Về tổng quan</a>
+        <a class="quick-action-btn" href="/places/create">+ Địa điểm</a>
+        <a class="quick-action-btn" href="/workspaces">+ Không gian</a>
+        <a class="quick-action-btn" href="/invitations">Lời mời</a>
+        <a class="quick-action-btn" href="/settings/profile">Hồ sơ</a>
     </div>
 </div>
 

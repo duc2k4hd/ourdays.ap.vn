@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Router;
+use App\Modules\Place\ApiPlaceController;
 use App\Modules\User\ApiMeController;
 use App\Modules\Workspace\ApiWorkspaceController;
 
@@ -18,5 +19,15 @@ return static function (Router $router): void {
         $r->post('/workspaces/{id}/invitations', [ApiWorkspaceController::class, 'invite']);
         $r->patch('/workspaces/{id}/members/{memberId}', [ApiWorkspaceController::class, 'updateMemberRole']);
         $r->delete('/workspaces/{id}/members/{memberId}', [ApiWorkspaceController::class, 'removeMember']);
+
+        // Places API
+        $r->get('/places', [ApiPlaceController::class, 'index']);
+        $r->post('/places', [ApiPlaceController::class, 'store']);
+        $r->post('/places/check-duplicates', [ApiPlaceController::class, 'checkDuplicates']);
+        $r->post('/places/bulk', [ApiPlaceController::class, 'bulkUpdate']);
+        $r->get('/places/{id}', [ApiPlaceController::class, 'show']);
+        $r->patch('/places/{id}', [ApiPlaceController::class, 'update']);
+        $r->delete('/places/{id}', [ApiPlaceController::class, 'destroy']);
+        $r->post('/places/{id}/favorite', [ApiPlaceController::class, 'toggleFavorite']);
     });
 };

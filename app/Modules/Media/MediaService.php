@@ -1,0 +1,271 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Media;
+
+use App\Core\Database;
+use App\Core\Request;
+use App\Modules\Permission\AuditLogger;
+use App\Modules\Permission\AuthorizationService;
+use App\Modules\Workspace\AuthorizationException;
+use App\Support\Ulid;
+use RuntimeException;
+
+/**
+ * Xử lý tải lên và lưu trữ ảnh riêng tư an toàn:
+ * - Allowlist extension & xác minh MIME thực tế bằng finfo + getimagesize
+ * - Giới hạn dung lượng (10MB) & tổng pixel (25MP chống decompression bomb)
+ * - Tái mã hóa bằng GD để loại bỏ hoàn toàn EXIF/GPS và payload ẩn
+ * - Lưu ngoài public/ tại storage/private/ với tên ngẫu nhiên ULID
+ */
+final class MediaService
+{
+    private const MAX_BYTES = 10485760; // 10 MB
+    private const MAX_PIXELS = 25000000; // 25 MP
+    private const ALLOWED_MIMES = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+    ];
+
+    public function __construct(
+        private readonly Database $db,
+        private readonly AuthorizationService $authz,
+        private readonly AuditLogger $audit,
+        private readonly string $privateRoot
+    ) {
+    }
+
+    /**
+     * Tải lên và gắn ảnh vào một tài nguyên (có kiểm tra quyền update trên tài nguyên).
+     *
+     * @param array<string, mixed> $actor
+     * @param array{tmp_name: string, name: string, size: int, error: int} $file
+     * @return array<string, mixed>
+     */
+    public function uploadImageForResource(
+        array $actor,
+        int $workspaceId,
+        int $resourceId,
+        array $file,
+        string $role = 'gallery',
+        ?Request $request = null
+    ): array {
+        if (!$this->authz->canResource($actor, $resourceId, 'update')) {
+            throw new AuthorizationException('Bạn không có quyền tải ảnh lên tài nguyên này.');
+        }
+
+        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            throw new RuntimeException('Tải tệp lên thất bại. Vui lòng thử lại.');
+        }
+
+        $tmpPath = (string) ($file['tmp_name'] ?? '');
+        if ($tmpPath === '' || !is_file($tmpPath)) {
+            throw new RuntimeException('Tệp tải lên không hợp lệ.');
+        }
+
+        $size = (int) filesize($tmpPath);
+        if ($size <= 0 || $size > self::MAX_BYTES) {
+            throw new RuntimeException('Dung lượng ảnh phải lớn hơn 0 và không vượt quá 10MB.');
+        }
+
+        $origName = basename((string) ($file['name'] ?? 'image'));
+        $origExt = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
+        if (!in_array($origExt, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            throw new RuntimeException('Chỉ chấp nhận định dạng ảnh JPG, PNG hoặc WebP.');
+        }
+
+        $rawBytes = @file_get_contents($tmpPath);
+        if (!is_string($rawBytes) || $rawBytes === '') {
+            throw new RuntimeException('Không thể đọc nội dung tệp tải lên.');
+        }
+
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+        $detectedMime = (string) $finfo->buffer($rawBytes);
+        if (!isset(self::ALLOWED_MIMES[$detectedMime])) {
+            throw new RuntimeException('Nội dung tệp không phải hình ảnh hợp lệ (MIME bị từ chối).');
+        }
+
+        $imageInfo = @getimagesize($tmpPath);
+        if (!is_array($imageInfo) || empty($imageInfo[0]) || empty($imageInfo[1])) {
+            throw new RuntimeException('Không thể đọc kích thước ảnh.');
+        }
+
+        $width = (int) $imageInfo[0];
+        $height = (int) $imageInfo[1];
+        if (($width * $height) > self::MAX_PIXELS) {
+            throw new RuntimeException('Độ phân giải ảnh quá lớn (tối đa 25 Megapixel).');
+        }
+
+        $gdImage = match ($detectedMime) {
+            'image/jpeg' => @imagecreatefromjpeg($tmpPath),
+            'image/png' => @imagecreatefrompng($tmpPath),
+            'image/webp' => @imagecreatefromwebp($tmpPath),
+            default => false,
+        };
+        if ($gdImage === false) {
+            throw new RuntimeException('Không thể giải mã dữ liệu hình ảnh.');
+        }
+
+        $publicId = Ulid::generate();
+        $subDir = gmdate('Y/m');
+        $targetDir = rtrim($this->privateRoot, '/\\') . '/' . $subDir;
+        if (!is_dir($targetDir)) {
+            mkdir($targetDir, 0750, true);
+        }
+
+        $ext = self::ALLOWED_MIMES[$detectedMime];
+        $relPath = $subDir . '/' . $publicId . '.' . $ext;
+        $absPath = rtrim($this->privateRoot, '/\\') . '/' . $relPath;
+
+        $thumbRelPath = $subDir . '/' . $publicId . '_thumb.' . $ext;
+        $thumbAbsPath = rtrim($this->privateRoot, '/\\') . '/' . $thumbRelPath;
+
+        try {
+            // Tái mã hóa ảnh gốc -> xóa 100% EXIF/GPS & dữ liệu ẩn
+            $this->saveGdImage($gdImage, $detectedMime, $absPath);
+
+            // Tạo thumbnail kích thước gọn (tối đa 400px) cho List View nhanh
+            $thumbImage = $this->createThumbnail($gdImage, $width, $height, 400);
+            $this->saveGdImage($thumbImage, $detectedMime, $thumbAbsPath);
+            imagedestroy($thumbImage);
+        } finally {
+            imagedestroy($gdImage);
+        }
+
+        $finalSize = (int) filesize($absPath);
+        $sha256 = (string) hash_file('sha256', $absPath);
+        $now = gmdate('Y-m-d H:i:s');
+
+        $mediaId = $this->db->transaction(function (Database $db) use (
+            $publicId, $workspaceId, $actor, $relPath, $thumbRelPath, $origName, $detectedMime, $ext, $finalSize, $width, $height, $sha256, $resourceId, $role, $now
+        ): int {
+            $db->execute(
+                'INSERT INTO media_files (public_id, workspace_id, uploaded_by, disk, storage_path, thumbnail_path, original_name, mime_type, extension, size_bytes, width, height, sha256_hash, is_exif_stripped, created_at)
+                 VALUES (:pub, :wid, :uid, :disk, :path, :thumb, :orig, :mime, :ext, :size, :w, :h, :hash, 1, :now)',
+                [
+                    'pub' => $publicId,
+                    'wid' => $workspaceId,
+                    'uid' => (int) $actor['id'],
+                    'disk' => 'private',
+                    'path' => $relPath,
+                    'thumb' => $thumbRelPath,
+                    'orig' => mb_substr($origName, 0, 255, 'UTF-8'),
+                    'mime' => $detectedMime,
+                    'ext' => $ext,
+                    'size' => $finalSize,
+                    'w' => $width,
+                    'h' => $height,
+                    'hash' => $sha256,
+                    'now' => $now,
+                ]
+            );
+            $mid = $db->lastInsertId();
+
+            $db->execute(
+                'INSERT INTO media_attachments (media_id, resource_id, attachment_role, sort_order, created_at)
+                 VALUES (:mid, :rid, :role, 0, :now)',
+                ['mid' => $mid, 'rid' => $resourceId, 'role' => $role, 'now' => $now]
+            );
+
+            return $mid;
+        });
+
+        $this->audit->log((int) $actor['id'], 'media.uploaded', 'resource', $resourceId, $workspaceId, 'success', $request, [
+            'media_id' => $mediaId,
+            'mime' => $detectedMime,
+            'size' => $finalSize,
+        ]);
+
+        return [
+            'id' => $mediaId,
+            'public_id' => $publicId,
+            'mime_type' => $detectedMime,
+            'width' => $width,
+            'height' => $height,
+            'size_bytes' => $finalSize,
+        ];
+    }
+
+    /**
+     * Tìm tệp media và kiểm tra người dùng có quyền xem ít nhất một tài nguyên cha gắn với tệp đó.
+     *
+     * @param array<string, mixed> $actor
+     * @return array{path: string, mime_type: string}|null
+     */
+    public function resolveAuthorizedFile(array $actor, string $publicId, bool $thumbnail = false): ?array
+    {
+        $media = $this->db->fetchOne(
+            'SELECT id, storage_path, thumbnail_path, mime_type FROM media_files WHERE public_id = :pub AND deleted_at IS NULL LIMIT 1',
+            ['pub' => $publicId]
+        );
+        if ($media === null) {
+            return null;
+        }
+
+        $attachments = $this->db->fetchAll(
+            'SELECT resource_id FROM media_attachments WHERE media_id = :mid',
+            ['mid' => (int) $media['id']]
+        );
+
+        $allowed = false;
+        foreach ($attachments as $att) {
+            if ($this->authz->canResource($actor, (int) $att['resource_id'], 'view')) {
+                $allowed = true;
+                break;
+            }
+        }
+
+        if (!$allowed) {
+            return null;
+        }
+
+        $rel = ($thumbnail && !empty($media['thumbnail_path'])) ? (string) $media['thumbnail_path'] : (string) $media['storage_path'];
+        $cleanRel = str_replace(['..', '\\'], ['', '/'], ltrim($rel, '/'));
+        $absPath = rtrim($this->privateRoot, '/\\') . '/' . $cleanRel;
+
+        if (!is_file($absPath)) {
+            return null;
+        }
+
+        return [
+            'path' => $absPath,
+            'mime_type' => (string) $media['mime_type'],
+        ];
+    }
+
+    private function saveGdImage(\GdImage $image, string $mime, string $destPath): void
+    {
+        $ok = match ($mime) {
+            'image/jpeg' => imagejpeg($image, $destPath, 86),
+            'image/png' => imagepng($image, $destPath, 6),
+            'image/webp' => imagewebp($image, $destPath, 84),
+            default => false,
+        };
+        if (!$ok) {
+            throw new RuntimeException('Không thể lưu ảnh đã xử lý.');
+        }
+    }
+
+    private function createThumbnail(\GdImage $src, int $w, int $h, int $maxDim): \GdImage
+    {
+        if ($w <= $maxDim && $h <= $maxDim) {
+            $dst = imagecreatetruecolor($w, $h);
+            imagealphablending($dst, false);
+            imagesavealpha($dst, true);
+            imagecopy($dst, $src, 0, 0, 0, 0, $w, $h);
+            return $dst;
+        }
+
+        $ratio = min($maxDim / $w, $maxDim / $h);
+        $newW = max(1, (int) round($w * $ratio));
+        $newH = max(1, (int) round($h * $ratio));
+
+        $dst = imagecreatetruecolor($newW, $newH);
+        imagealphablending($dst, false);
+        imagesavealpha($dst, true);
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, $newW, $newH, $w, $h);
+        return $dst;
+    }
+}

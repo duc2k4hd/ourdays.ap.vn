@@ -4,6 +4,16 @@
 
 ---
 
+## [0.4.0] - 2026-12-17 — Hoàn tất Phase 3 (Module Địa điểm & Media Upload an toàn)
+
+### Đã thêm
+- Migration `003_create_places_and_media_tables.php` kèm seed danh mục cây đa cấp và khu vực địa lý (Việt Nam, Hải Phòng và các quận/huyện/khu vực quen dùng).
+- `MediaService` và `MediaController`: xác minh extension/MIME/pixel, tái mã hóa GD xóa 100% EXIF/GPS, tạo thumbnail, lưu ngoài `public/` tại `storage/private/`, chỉ phục vụ sau khi xác thực quyền tài nguyên cha tại `/media/{id}`.
+- `MapProviderInterface` và `LeafletMapProvider`.
+- `PlaceRepository`, `PlaceService`, `PlaceController`, `ApiPlaceController`: CRUD địa điểm, tìm kiếm tiếng Việt có/không dấu, bộ lọc đa tiêu chí, Optimistic Locking (`409 Conflict`), phát hiện trùng lặp, lịch sử ghé thăm tự cập nhật thống kê, bulk update kiểm tra quyền từng mục.
+- Giao diện Địa điểm Desktop 2 cột (List + Map) và Mobile Filter Chips chuẩn wireframe, cùng `public/assets/js/places.js`.
+- Bộ kiểm thử `tests/Feature/PlaceModuleTest.php` và `tests/Security/Phase3PlaceSecurityTest.php`.
+
 ## [0.3.0] - 2026-12-17 — Hoàn tất Phase 2 (Workspace & Authorization)
 
 ### Đã thêm

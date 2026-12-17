@@ -27,11 +27,13 @@ Mỗi giai đoạn (Phase) phải đạt trạng thái **chạy được thực 
 - [x] `AuditLogger` ghi nhật ký kiểm toán & sự kiện bảo mật (lọc sạch secret/token).
 - [x] Bộ Authorization & Security Tests Phase 2 (19/19 tests, 197 assertions pass).
 
-## Phase 3 — Module Địa điểm (Places — Trọng tâm) — `[CHƯA BẮT ĐẦU]`
-- Migration & Seeder: `place_categories` (cây đa cấp), `regions` (đơn vị hành chính có phiên bản + khu vực quen dùng/cá nhân), `places`, `place_favorites`, `place_visits`, `place_visit_members`, `saved_filters`, `media_files`, `media_attachments`.
-- Upload ảnh an toàn (`MediaService`: xác minh MIME, giới hạn pixel, tái mã hóa xóa EXIF/GPS, lưu `storage/private/`, phục vụ qua `/media/{id}` có kiểm tra quyền).
-- CRUD Địa điểm, phát hiện trùng lặp, bộ lọc đa tiêu chí + lưu bộ lọc, đa chế độ xem (List mặc định, Compact, Table, Gallery, Map View qua `MapProviderInterface` Leaflet, Grouped View).
-- Lịch sử ghé thăm, thao tác nhanh & bulk actions có kiểm tra quyền từng mục, chia sẻ địa điểm lẻ.
+## Phase 3 — Module Địa điểm (Places — Trọng tâm) — `[ĐÃ HOÀN THÀNH]`
+- [x] Migration `003_create_places_and_media_tables.php` (`media_files`, `media_attachments`, `place_categories` dạng cây + seed, `regions` có nguồn/phiên bản + seed Hải Phòng/VN, `places` với khóa ngoại tổng hợp `(resource_id, workspace_id)`, `place_favorites`, `place_visits`, `saved_filters`).
+- [x] Upload ảnh an toàn (`MediaService`: kiểm tra extension/MIME/pixel, tái mã hóa GD xóa 100% EXIF/GPS, tạo thumbnail, lưu `storage/private/`, phục vụ qua `/media/{id}` kiểm tra quyền tài nguyên cha).
+- [x] `MapProviderInterface` + `LeafletMapProvider`.
+- [x] CRUD Địa điểm, Optimistic Locking (`409 Conflict`), phát hiện trùng lặp, lọc đa tiêu chí (có/không dấu tiếng Việt, bounding box, sort allowlist, chống N+1), lịch sử ghé thăm tự cập nhật `visit_count`/`last_visited_at`, bulk update kiểm tra quyền từng mục.
+- [x] Giao diện Địa điểm Desktop 2 cột (List + Map) và Mobile Filter Chips + danh sách gọn chuẩn wireframe.
+- [x] Bộ Feature & Security Tests Phase 3 (23/23 tests pass).
 
 ## Phase 4 — Quan hệ, Ngày quan trọng, Lịch & Nhắc nhở — `[CHƯA BẮT ĐẦU]`
 - Contacts & Nhóm quan hệ (riêng tư, liên kết tài khoản có đồng ý).

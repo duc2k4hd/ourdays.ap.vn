@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Core\Router;
 use App\Http\Controllers\HomeController;
 use App\Modules\Auth\AuthController;
+use App\Modules\Media\MediaController;
+use App\Modules\Place\PlaceController;
 use App\Modules\User\ProfileController;
 use App\Modules\Workspace\WorkspaceController;
 
@@ -24,6 +26,21 @@ return static function (Router $router): void {
     // Authenticated routes (kèm Workspace Context)
     $router->group('', ['auth', 'workspace'], static function (Router $r): void {
         $r->get('/dashboard', [HomeController::class, 'dashboard']);
+
+        // Private Media Delivery (xác thực + kiểm tra quyền tài nguyên cha)
+        $r->get('/media/{id}', [MediaController::class, 'serve']);
+
+        // Places (Module Địa điểm — route tĩnh đăng ký trước dynamic)
+        $r->get('/places', [PlaceController::class, 'index']);
+        $r->get('/places/create', [PlaceController::class, 'create']);
+        $r->post('/places', [PlaceController::class, 'store']);
+        $r->get('/places/map', [PlaceController::class, 'map']);
+        $r->get('/places/{id}', [PlaceController::class, 'show']);
+        $r->get('/places/{id}/edit', [PlaceController::class, 'edit']);
+        $r->post('/places/{id}', [PlaceController::class, 'update']);
+        $r->post('/places/{id}/delete', [PlaceController::class, 'delete']);
+        $r->post('/places/{id}/visits', [PlaceController::class, 'addVisit']);
+        $r->post('/places/{id}/photos', [PlaceController::class, 'uploadPhoto']);
 
         // Workspaces & Sharing
         $r->get('/workspaces', [WorkspaceController::class, 'index']);
