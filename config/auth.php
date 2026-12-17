@@ -6,7 +6,9 @@ return [
     'google' => [
         'client_id' => (string) ($_ENV['GOOGLE_CLIENT_ID'] ?? ''),
         'client_secret' => (string) ($_ENV['GOOGLE_CLIENT_SECRET'] ?? ''),
-        'redirect_uri' => (string) ($_ENV['GOOGLE_REDIRECT_URI'] ?? ''),
+        'redirect_uri' => (string) (($_ENV['GOOGLE_REDIRECT_URI'] ?? '') !== ''
+            ? $_ENV['GOOGLE_REDIRECT_URI']
+            : rtrim((string) ($_ENV['APP_URL'] ?? 'http://localhost:8000'), '/') . '/auth/google/callback'),
         'auth_endpoint' => 'https://accounts.google.com/o/oauth2/v2/auth',
         'token_endpoint' => 'https://oauth2.googleapis.com/token',
         'jwks_uri' => 'https://www.googleapis.com/oauth2/v3/certs',
