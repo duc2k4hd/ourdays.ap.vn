@@ -9,6 +9,7 @@ use App\Modules\Auth\AuthController;
 use App\Modules\Content\ContentController;
 use App\Modules\Expansion\ExpansionController;
 use App\Modules\Life\LifeController;
+use App\Modules\Life\WeddingController;
 use App\Modules\Media\MediaController;
 use App\Modules\Place\PlaceController;
 use App\Modules\Plan\PlanningController;
@@ -93,6 +94,13 @@ return static function (Router $router): void {
         $r->post('/birthdays', [LifeController::class, 'storeBirthday']);
         $r->get('/anniversaries', [LifeController::class, 'anniversaries']);
         $r->post('/anniversaries', [LifeController::class, 'storeAnniversary']);
+
+        // Weddings (Sổ Đám cưới: Đã mời mình & Sẽ mời cưới)
+        $r->get('/weddings', [WeddingController::class, 'index']);
+        $r->post('/weddings', [WeddingController::class, 'store']);
+        $r->post('/weddings/{id}/status', [WeddingController::class, 'updateStatus']);
+        $r->post('/weddings/{id}/copy-invite', [WeddingController::class, 'copyToWillInvite']);
+        $r->post('/weddings/{id}/delete', [WeddingController::class, 'delete']);
         $r->get('/calendar', [LifeController::class, 'calendar']);
         $r->post('/calendar/events', [LifeController::class, 'storeEvent']);
         $r->get('/calendar/export.ics', [LifeController::class, 'exportIcs']);

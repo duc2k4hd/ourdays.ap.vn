@@ -137,6 +137,12 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
                     </a>
                 </li>
                 <li>
+                    <a class="nav-link<?= $activeNav === 'weddings' ? ' is-active' : '' ?>" href="/weddings">
+                        <svg class="nav-icon" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                        <span class="sidebar-label">Đám cưới</span>
+                    </a>
+                </li>
+                <li>
                     <a class="nav-link<?= $activeNav === 'anniversaries' ? ' is-active' : '' ?>" href="/anniversaries">
                         <svg class="nav-icon" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
                         <span class="sidebar-label">Kỷ niệm</span>
@@ -322,6 +328,7 @@ $activeNav = (string) ($activeNav ?? 'dashboard');
         <a class="mobile-more-tile" href="/plans">Kế hoạch</a>
         <a class="mobile-more-tile" href="/tasks">Công việc</a>
         <a class="mobile-more-tile" href="/birthdays">Sinh nhật</a>
+        <a class="mobile-more-tile" href="/weddings">Đám cưới</a>
         <a class="mobile-more-tile" href="/anniversaries">Kỷ niệm</a>
         <a class="mobile-more-tile" href="/memories">Nhật ký</a>
         <a class="mobile-more-tile" href="/notes">Ghi chú</a>
