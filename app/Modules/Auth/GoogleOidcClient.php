@@ -116,7 +116,7 @@ final class GoogleOidcClient implements GoogleOidcClientInterface
             throw new RuntimeException('Không thể khởi tạo kết nối cURL.');
         }
 
-        curl_setopt_array($ch, [
+        $opts = [
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => http_build_query($data),
             CURLOPT_RETURNTRANSFER => true,
@@ -125,14 +125,26 @@ final class GoogleOidcClient implements GoogleOidcClientInterface
             CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_SSL_VERIFYHOST => 2,
             CURLOPT_HTTPHEADER => ['Accept: application/json'],
-        ]);
+        ];
+        $caFile = $this->resolveLocalCaBundle();
+        if ($caFile !== null) {
+            $opts[CURLOPT_CAINFO] = $caFile;
+        }
+        curl_setopt_array($ch, $opts);
 
         $raw = curl_exec($ch);
+        $curlErr = curl_error($ch);
         $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
 
         if (!is_string($raw) || $httpCode < 200 || $httpCode >= 300) {
-            throw new RuntimeException('Không thể xác thực mã ủy quyền với Google.');
+            $detail = '';
+            if ($this->config->get('app.env') === 'local') {
+                $errJson = is_string($raw) ? json_decode($raw, true) : null;
+                $gErr = is_array($errJson) ? trim((string) (($errJson['error'] ?? '') . ' ' . ($errJson['error_description'] ?? ''))) : '';
+                $detail = ' (' . ($curlErr !== '' ? $curlErr : ("HTTP {$httpCode} " . $gErr)) . ')';
+            }
+            throw new RuntimeException('Không thể xác thực mã ủy quyền với Google.' . $detail);
         }
 
         $decoded = json_decode($raw, true);
@@ -159,12 +171,17 @@ final class GoogleOidcClient implements GoogleOidcClientInterface
             throw new RuntimeException('Không thể tải Google JWKS.');
         }
 
-        curl_setopt_array($ch, [
+        $opts = [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT => 10,
             CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_SSL_VERIFYHOST => 2,
-        ]);
+        ];
+        $caFile = $this->resolveLocalCaBundle();
+        if ($caFile !== null) {
+            $opts[CURLOPT_CAINFO] = $caFile;
+        }
+        curl_setopt_array($ch, $opts);
 
         $raw = curl_exec($ch);
         $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -181,5 +198,22 @@ final class GoogleOidcClient implements GoogleOidcClientInterface
 
         $this->cache->set('google_oidc_jwks', $decoded, 3600);
         return $decoded;
+    }
+
+    private function resolveLocalCaBundle(): ?string
+    {
+        if (ini_get('curl.cainfo') || ini_get('openssl.cafile')) {
+            return null;
+        }
+        foreach ([
+            'C:\\Program Files\\Git\\mingw64\\etc\\ssl\\certs\\ca-bundle.crt',
+            'C:\\laragon\\etc\\ssl\\cacert.pem',
+            'C:\\xampp\\apache\\bin\\curl-ca-bundle.crt',
+        ] as $candidate) {
+            if (is_file($candidate)) {
+                return $candidate;
+            }
+        }
+        return null;
     }
 }
